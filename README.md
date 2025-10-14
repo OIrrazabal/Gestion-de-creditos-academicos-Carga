@@ -196,7 +196,6 @@ Los logs se almacenan en:
 
 - 📧 **Contacto DEI**: dei@uc.edu.py
 - 🛠️ **Desarrollador**: omar.irrazabal@uc.edu.py
-- 📚 **Repositorio**: [github.com/usuario/gestion-creditos-dei](https://github.com/usuario/gestion-creditos-dei)
 
 ## 📝 Licencia
 
