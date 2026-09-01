@@ -1,6 +1,6 @@
 # 🎓 Sistema de Gestión de Créditos Académicos DEI - Carga de Créditos Académicos
 
-Proyecto desarrollado en Google Apps Script como parte del proceso de automatización de la gestión académica en el Departamento de Electrónica e Informática (DEI) de la Universidad Católica del Maule.
+Proyecto desarrollado en Google Apps Script como parte del proceso de automatización de la gestión académica en el Departamento de Electrónica e Informática (DEI) de la Universidad Católica "Nuestra Señora de la Asunción".
 
 Este sistema constituye una solución completa para la **carga y administración** de créditos académicos, complementando el sistema de consulta existente. Está enfocado en facilitar el trabajo administrativo mediante una interfaz web intuitiva y controles automáticos de validación.
 
@@ -87,7 +87,7 @@ GestionCreditoDEI/
 
 1. **Clonar el Repositorio**:
    ```bash
-   git clone https://github.com/usuario/gestion-creditos-dei.git
+   git clone https://github.com/OIrrazabal/Gestion-de-creditos-academicos-Carga.git
    cd gestion-creditos-dei
    ```
 
