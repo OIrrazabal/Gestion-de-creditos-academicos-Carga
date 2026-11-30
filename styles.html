@@ -821,6 +821,11 @@ body {
 
   /* Toasts: usar superficie oscura en vez de --ink */
   .toast { background: oklch(24% 0.010 220); }
+
+  /* Select arrow: color adaptado a dark (ink-2 dark = ~#9BADB5 → %239BADB5) */
+  .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%239BADB5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  }
 }
 
 
