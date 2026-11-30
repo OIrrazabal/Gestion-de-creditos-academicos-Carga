@@ -612,13 +612,15 @@ body {
 /* ---------- Busy overlay & dialog ---------- */
 
 .busy-overlay, .dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: visible;
+}
+
+.busy-overlay::backdrop, .dialog-overlay::backdrop {
   background: oklch(16% 0.025 220 / 0.42);
 }
 
@@ -846,8 +848,15 @@ body {
 .pdf-thumb-btn canvas { display: block; }
 .pdf-thumb-meta { margin: 8px 0 0; font-size: 0.75rem; color: var(--ink-3); text-align: center; }
 .pdf-viewer-overlay {
-  position: fixed; inset: 0; z-index: 110; display: none;
-  align-items: center; justify-content: center; padding: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: visible;
+}
+
+.pdf-viewer-overlay::backdrop {
   background: oklch(16% 0.025 220 / 0.55);
 }
 .pdf-viewer-card {

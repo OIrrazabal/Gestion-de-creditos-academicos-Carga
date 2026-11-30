@@ -176,7 +176,7 @@
     </footer>
   </div>
 
-  <div id="busyOverlay" class="busy-overlay" aria-hidden="true">
+  <dialog id="busyOverlay" class="busy-overlay" aria-labelledby="busyTitle">
     <div class="busy-card" role="status" aria-live="polite">
       <div class="busy-head">
         <div class="spinner" aria-hidden="true"></div>
@@ -193,20 +193,20 @@
         <span id="busyPercent" class="num">0%</span>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="pdfViewerOverlay" class="pdf-viewer-overlay" aria-hidden="true">
-    <div class="pdf-viewer-card" role="dialog" aria-modal="true" aria-label="Vista previa del PDF">
+  <dialog id="pdfViewerOverlay" class="pdf-viewer-overlay" aria-label="Vista previa del PDF">
+    <div class="pdf-viewer-card">
       <div class="pdf-viewer-head">
         <strong id="pdfViewerTitle">Vista previa</strong>
         <button type="button" class="btn btn-secondary" id="pdfViewerClose">Cerrar</button>
       </div>
       <div class="pdf-viewer-pages" id="pdfViewerPages"></div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="dialogOverlay" class="dialog-overlay" aria-hidden="true">
-    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+  <dialog id="dialogOverlay" class="dialog-overlay" aria-labelledby="dialogTitle">
+    <div class="dialog-card">
       <div class="dialog-top">
         <div id="dialogIcon" class="dialog-icon info" aria-hidden="true"></div>
         <div>
@@ -220,7 +220,7 @@
         <button type="button" class="btn btn-primary" id="dialogNew" onclick="nuevaCarga()" hidden>Nueva carga</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <div id="toastRegion" class="toast-region" aria-live="polite"></div>
 
@@ -515,7 +515,7 @@
     }
 
     function openDialog(type, title, message, detail) {
-      if (refs.dialogOverlay.style.display !== 'flex') state.lastFocus = document.activeElement;
+      if (!refs.dialogOverlay.open) state.lastFocus = document.activeElement;
       showDialogNewLoad(false);
       const iconMap = {
         success: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -534,15 +534,13 @@
         refs.dialogDetail.style.display = 'none';
         refs.dialogDetail.textContent = '';
       }
-      refs.dialogOverlay.style.display = 'flex';
-      refs.dialogOverlay.setAttribute('aria-hidden', 'false');
+      if (!refs.dialogOverlay.open) refs.dialogOverlay.showModal();
       const closeBtn = document.getElementById('dialogClose');
       if (closeBtn) closeBtn.focus();
     }
 
     function closeDialog() {
-      refs.dialogOverlay.style.display = 'none';
-      refs.dialogOverlay.setAttribute('aria-hidden', 'true');
+      if (refs.dialogOverlay.open) refs.dialogOverlay.close();
       showDialogNewLoad(false);
       const back = state.lastFocus;
       state.lastFocus = null;
@@ -562,33 +560,14 @@
       resetForm();
     }
 
-    function trapDialogFocus(event) {
-      if (event.key !== 'Tab' || refs.dialogOverlay.style.display !== 'flex') return;
-      const items = [...refs.dialogOverlay.querySelectorAll('button:not([hidden])')];
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      } else if (!refs.dialogOverlay.contains(document.activeElement)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    function startBusy(title, subtitle, step) {
+function startBusy(title, subtitle, step) {
       stopBusy();
       refs.busyTitle.textContent = title || 'Procesando';
       refs.busySubtitle.textContent = subtitle || 'Aguarda un momento.';
       refs.busyStep.textContent = step || 'Iniciando...';
       refs.busyProgress.style.width = '8%';
       refs.busyPercent.textContent = '8%';
-      refs.busyOverlay.style.display = 'flex';
-      refs.busyOverlay.setAttribute('aria-hidden', 'false');
+      if (!refs.busyOverlay.open) refs.busyOverlay.showModal();
       state.phaseIndex = 0;
 
       state.busyTimer = window.setInterval(() => {
@@ -616,8 +595,7 @@
       stopBusy();
       updateBusy(100, 'Listo', 'Proceso completado');
       window.setTimeout(() => {
-        refs.busyOverlay.style.display = 'none';
-        refs.busyOverlay.setAttribute('aria-hidden', 'true');
+        if (refs.busyOverlay.open) refs.busyOverlay.close();
         refs.busyProgress.style.width = '0%';
         refs.busyPercent.textContent = '0%';
       }, 420);
@@ -1346,10 +1324,7 @@
       refs.matricula.addEventListener('blur', () => window.setTimeout(updateProcessRail, 0));
       refs.creditos.addEventListener('input', updateProcessRail);
       refs.newStudentCareer.addEventListener('change', updateProcessRail);
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && refs.dialogOverlay.style.display === 'flex') closeDialog();
-        trapDialogFocus(event);
-      });
+      refs.dialogOverlay.addEventListener('cancel', (event) => { event.preventDefault(); closeDialog(); });
       ERROR_FIELDS.forEach((id) => {
         const element = document.getElementById(id);
         if (!element) return;
@@ -1575,13 +1550,12 @@
       async function openViewer() {
         if (!doc) return;
         pages.innerHTML = '';
-        overlay.style.display = 'flex';
-        overlay.setAttribute('aria-hidden', 'false');
+        if (!overlay.open) overlay.showModal();
         closeBtn.focus();
         const width = Math.min(760, pages.clientWidth - 24);
         const total = Math.min(doc.numPages, MAX_PAGES_VIEWER);
         for (let i = 1; i <= total; i++) {
-          if (overlay.style.display !== 'flex') return;
+          if (!overlay.open) return;
           const c = document.createElement('canvas');
           c.className = 'pdf-viewer-page';
           pages.appendChild(c);
@@ -1596,9 +1570,8 @@
       }
 
       function closeViewer() {
-        if (overlay.style.display !== 'flex') return;
-        overlay.style.display = 'none';
-        overlay.setAttribute('aria-hidden', 'true');
+        if (!overlay.open) return;
+        overlay.close();
         pages.innerHTML = '';
         btn.focus();
       }
@@ -1606,7 +1579,7 @@
       btn.addEventListener('click', openViewer);
       closeBtn.addEventListener('click', closeViewer);
       overlay.addEventListener('click', (e) => { if (e.target === overlay) closeViewer(); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeViewer(); });
+      overlay.addEventListener('cancel', (e) => { e.preventDefault(); closeViewer(); });
 
       return { show, clear };
     })();
