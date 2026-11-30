@@ -783,6 +783,44 @@ body {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
 
+/* ---------- Dark mode ---------- */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground:       oklch(14%  0.008 220);
+    --surface:      oklch(18%  0.010 220);
+    --surface-2:    oklch(22%  0.010 220);
+    --ink:          oklch(93%  0.006 165);
+    --ink-2:        oklch(72%  0.012 215);
+    --ink-3:        oklch(55%  0.010 215);
+    --line:         oklch(28%  0.010 220);
+    --line-strong:  oklch(36%  0.012 220);
+    --accent:       oklch(68%  0.100 173);
+    --accent-hover: oklch(74%  0.095 173);
+    --accent-soft:  oklch(24%  0.030 173);
+    --danger:       oklch(65%  0.150  25);
+    --danger-soft:  oklch(20%  0.040  20);
+    --warning:      oklch(72%  0.090  75);
+    --warning-soft: oklch(20%  0.030  70);
+    --success:      oklch(70%  0.100 148);
+    --success-soft: oklch(20%  0.030 148);
+    --info:         oklch(68%  0.090 253);
+    --info-soft:    oklch(20%  0.030 253);
+    --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.30), 0 2px 6px oklch(0% 0 0 / 0.25);
+    --shadow-2: 0 8px 24px oklch(0% 0 0 / 0.50), 0 2px 6px oklch(0% 0 0 / 0.30);
+  }
+
+  /* Masthead: mantener imagen legible */
+  .masthead { background: oklch(10% 0.005 220); }
+
+  /* Spinner */
+  .spinner { border-color: oklch(28% 0.030 173); border-top-color: var(--accent); }
+
+  /* Toasts: usar superficie oscura en vez de --ink */
+  .toast { background: oklch(24% 0.010 220); }
+}
+
 
 /* Saldo del alumno: aprobaciones SI / AP */
 .ledger .is-approved { color: var(--success); font-weight: 600; }
