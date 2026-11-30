@@ -35,7 +35,7 @@ function driveCall_(label, fn) {
 function assertFolderId_(folderId, label) {
   const id = String(folderId || '').trim();
   if (!id || id.length < 10) {
-    throw new Error(`FolderId invÃƒÂ¡lido${label ? ' (' + label + ')' : ''}.`);
+    throw new Error(`FolderId inválido${label ? ' (' + label + ')' : ''}.`);
   }
   return id;
 }
@@ -490,7 +490,7 @@ function procesarDatos(data) {
         const originalMsg = String((err && err.message) || err || '');
         const extra =
           originalMsg.indexOf('Error de servicio: Drive') !== -1
-            ? ' (Drive: verificÃ¡ permisos de la cuenta que desplegÃ³ el WebApp sobre la carpeta, y reautorizÃ¡/republicÃ¡ el despliegue si cambiaron los scopes.)'
+            ? ' (Drive: verificá permisos de la cuenta que desplegó el WebApp sobre la carpeta, y reautorizá/republicá el despliegue si cambiaron los scopes.)'
             : '';
         throw new Error('Error al procesar la carga: ' + originalMsg + extra);
     }
