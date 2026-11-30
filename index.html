@@ -18,7 +18,7 @@
 
     <div class="title-row">
       <h1 class="page-title">Carga de créditos DEI</h1>
-      <p class="page-lead">Identifica al alumno, elige la categoría y adjunta el certificado PDF.</p>
+      <p class="page-lead">Buscá al alumno por matrícula, elegí la categoría y adjuntá el certificado en PDF.</p>
     </div>
 
     <div class="layout">
@@ -40,8 +40,8 @@
           </div>
 
           <div id="newStudentForm" class="callout" style="display:none;">
-            <p class="callout-title">Matrícula no encontrada</p>
-            <p class="callout-text">Si el alumno es nuevo, completa sus datos para crear su carpeta y registrar su ficha.</p>
+            <p class="callout-title">Alumno no registrado</p>
+            <p class="callout-text">Completá los datos para crear la carpeta del alumno en Drive y registrar su ficha antes de cargar los créditos.</p>
 
             <div class="form-grid">
               <div class="field">
@@ -59,8 +59,8 @@
             </div>
 
             <div class="actions">
-              <button type="button" class="btn btn-primary js-action" onclick="guardarAlumnoNuevo()">Guardar alumno</button>
-              <button type="button" class="btn btn-secondary" onclick="ocultarNuevoAlumno()">Cancelar</button>
+              <button type="button" class="btn btn-primary js-action" onclick="guardarAlumnoNuevo()">Crear carpeta y registrar</button>
+              <button type="button" class="btn btn-secondary" onclick="ocultarNuevoAlumno()">Volver a buscar</button>
             </div>
           </div>
         </section>
@@ -88,7 +88,7 @@
             <div class="field">
               <label for="creditos" class="field-label">Créditos</label>
               <input class="input input-number" type="number" id="creditos" min="0.5" max="20" step="0.5" placeholder="1.5" required>
-              <div id="creditHint" class="helper">Incrementos de 0.5.</div>
+              <div id="creditHint" class="helper">Usar incrementos de 0,5 (ej: 1; 1,5; 2).</div>
             </div>
           </div>
 
@@ -108,7 +108,7 @@
             <input class="file-input" type="file" id="pdfFile" accept="application/pdf" aria-describedby="fileName">
             <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9.5 13.5L12 11l2.5 2.5"/></svg>
             <div class="dropzone-text">
-              <label for="pdfFile" class="dropzone-label">Arrastra el PDF o <span>elige un archivo</span></label>
+              <label for="pdfFile" class="dropzone-label">Arrastrá el certificado aquí o <span>buscá en tu equipo</span></label>
               <div id="fileName" class="file-name">Ningún archivo seleccionado.</div>
             </div>
           </div>
@@ -153,8 +153,8 @@
         </div>
 
         <div class="voucher-foot">
-          <button id="btnSubmit" class="btn btn-primary btn-block js-action" onclick="procesarCarga()">Cargar y asignar</button>
-          <p class="status-line" id="formHint">Antes de enviar, revisa que la matrícula y la categoría sean correctas.</p>
+          <button id="btnSubmit" class="btn btn-primary btn-block js-action" onclick="procesarCarga()">Registrar créditos</button>
+          <p class="status-line" id="formHint">Completá los tres pasos para habilitar el envío.</p>
           <span id="railReady" class="sr-only">Listo para enviar</span>
         </div>
       </aside>
@@ -181,8 +181,8 @@
       <div class="busy-head">
         <div class="spinner" aria-hidden="true"></div>
         <div>
-          <h2 class="busy-title" id="busyTitle">Preparando proceso</h2>
-          <p class="busy-subtitle" id="busySubtitle">Aguarda un momento mientras se prepara la operación.</p>
+          <h2 class="busy-title" id="busyTitle">Registrando créditos</h2>
+          <p class="busy-subtitle" id="busySubtitle">Aguardá un momento, esto suele tardar menos de 30 segundos.</p>
         </div>
       </div>
       <div class="progress-track">
@@ -255,7 +255,7 @@
       categoryAvailable: null,
       busyTimer: null,
       progressTimer: null,
-      busyPhases: ['Preparando archivo', 'Leyendo datos', 'Enviando a Drive', 'Actualizando hoja', 'Cerrando proceso'],
+      busyPhases: ['Leyendo el PDF...', 'Subiendo a Drive...', 'Actualizando la planilla...', 'Guardando el registro...', 'Casi listo...'],
       phaseIndex: 0
     };
 
@@ -668,7 +668,7 @@
       setFieldState(refs.pdfFile, '');
       clearInlineMessage();
       clearFieldErrors();
-      refs.formHint.textContent = 'Antes de enviar, revisa que la matrícula y la categoría sean correctas.';
+      refs.formHint.textContent = 'Completá los tres pasos para habilitar el envío.';
       state.selectedStudent = null;
       updateCreditState();
       updateProcessRail();
@@ -830,7 +830,7 @@
           setSelectedStudent('', true);
           if (value.length >= 3 && /^[a-zA-Z0-9]+$/.test(value)) {
             showNewStudentForm(true);
-            setInlineMessage('warning', 'Matrícula no encontrada', 'Puedes guardar un nuevo alumno para generar su carpeta y continuar con la carga.');
+            setInlineMessage('warning', 'Alumno no registrado', 'Completá los datos para crear la carpeta y continuar con la carga.');
           }
           return;
         }
@@ -898,22 +898,22 @@
       const needsCredits = !(categoria === 'SI' || categoria === 'AP');
 
       if (!matricula || !/^[a-zA-Z0-9]+$/.test(matricula)) {
-        openDialog('warning', 'Revisa la matrícula', 'Ingresa una matrícula válida antes de continuar.');
+        openDialog('warning', 'Matrícula inválida', 'Ingresá solo letras y números, sin espacios ni símbolos. Ej: Y08376.');
         return false;
       }
 
       if (!categoria) {
-        openDialog('warning', 'Falta la categoría', 'Selecciona una categoría de crédito.');
+        openDialog('warning', 'Elegí una categoría', 'Seleccioná la categoría que corresponde al certificado antes de continuar.');
         return false;
       }
 
       if (needsCredits && !creditos) {
-        openDialog('warning', 'Faltan créditos', 'Ingresa el valor de créditos para esta carga.');
+        openDialog('warning', 'Ingresá los créditos', 'Indicá cuántos créditos corresponden a este certificado (ej: 1,5).');
         return false;
       }
 
       if (requireFile && !file) {
-        openDialog('warning', 'Falta el archivo', 'Adjunta un PDF para completar la carga.');
+        openDialog('warning', 'Falta el certificado', 'Adjuntá el PDF del certificado antes de registrar los créditos.');
         return false;
       }
 
@@ -948,7 +948,7 @@
           clearInlineMessage();
           openDialog('success', successTitle, serverMessage || successText, successDetail || '');
           refs.formHint.textContent = typeof response === 'string' ? response : successText;
-          if (successTitle === 'Guardado correctamente') {
+          if (successTitle === 'Créditos registrados') {
             state.lastFocus = null;
             showDialogNewLoad(true);
           }
@@ -994,7 +994,7 @@
 
       setActionState(true);
       clearInlineMessage();
-      startBusy('Preparando carga', 'Leyendo archivo PDF', 'Preparando archivo...');
+      startBusy('Registrando créditos', 'Leyendo el certificado PDF...', 'Iniciando...');
 
       loadFileAsBase64(
         file,
@@ -1017,9 +1017,9 @@
                 newStudentCareer: newStudentCareer
               }
             },
-            'Guardado correctamente',
-            'La carga se completó con éxito.',
-            'El sistema confirmó el registro y el archivo quedó asociado al alumno.'
+            'Créditos registrados',
+            'Los créditos se guardaron correctamente.',
+            'El certificado quedó archivado en Drive y la planilla fue actualizada.'
           );
         },
         (error) => {
@@ -1028,7 +1028,7 @@
           const message = normalizeError(error);
           setInlineMessage('error', 'Error al leer el archivo', message);
           showToast('error', 'Error al leer el archivo', message, 5200);
-          openDialog('error', 'Error al leer el archivo', message, 'Verifica que el PDF no esté dañado o bloqueado.');
+          openDialog('error', 'No se pudo leer el PDF', message, 'Verificá que el archivo no esté dañado, protegido con contraseña, o bloqueado por otro programa.');
         }
       );
     }
@@ -1059,7 +1059,7 @@
 
       setActionState(true);
       clearInlineMessage();
-      startBusy('Guardando alumno', 'Creando carpeta y registro', 'Registrando alumno...');
+      startBusy('Creando alumno', 'Generando carpeta en Drive...', 'Iniciando...');
       updateBusy(22, 'Validando datos', 'Preparando información del nuevo alumno.');
 
       google.script.run
@@ -1070,14 +1070,14 @@
             const message = response.mensaje || 'No se pudo guardar el alumno.';
             setInlineMessage('error', 'No se pudo guardar', message);
             showToast('error', 'No se pudo guardar', message, 5200);
-            openDialog('error', 'No se pudo guardar', message, 'Revisa la información ingresada e intenta nuevamente.');
+            openDialog('error', 'No se pudo crear el alumno', message, 'Revisá los datos ingresados e intentá nuevamente. Si el problema persiste, verificá los permisos de Drive.');
             return;
           }
 
           refs.folderUrl.value = response.folderUrl || '';
           refs.newStudentForm.style.display = 'none';
           setSelectedStudent(nombre, false);
-          setInlineMessage('success', 'Alumno guardado', 'Ahora puedes adjuntar el PDF y cargar los créditos.');
+          setInlineMessage('success', 'Alumno registrado', 'Carpeta creada en Drive. Ahora elegí la categoría y adjuntá el certificado.');
           updateProcessRail();
           refs.categoria.focus();
         })
@@ -1085,9 +1085,9 @@
           finishBusy();
           setActionState(false);
           const message = normalizeError(error);
-          setInlineMessage('error', 'Error al guardar alumno', message);
-          showToast('error', 'Error al guardar alumno', message, 5200);
-          openDialog('error', 'Error al guardar alumno', message, 'Revisa permisos, conexión y registro de Drive.');
+          setInlineMessage('error', 'No se pudo crear el alumno', message);
+          showToast('error', 'No se pudo crear el alumno', message, 5200);
+          openDialog('error', 'No se pudo crear el alumno', message, 'Revisá los permisos de Drive y la conexión, luego intentá nuevamente.');
         })
         .crearAlumnoNuevo({
           matricula,
@@ -1189,7 +1189,7 @@
         setInlineMessage('warning', 'PDF muy pesado', `El archivo pesa ${formatBytes(file.size)}. El máximo recomendado es ${formatBytes(MAX_FILE_SIZE)}.`);
       } else {
         setFieldState(refs.pdfFile, 'is-valid');
-        refs.formHint.textContent = 'PDF listo. Revisa la matrícula, categoría y créditos antes de enviar.';
+        refs.formHint.textContent = 'PDF listo. Revisá los datos y hacé clic en Registrar créditos.';
       }
     }
 
@@ -1306,7 +1306,7 @@
           const meta = getCategoryMeta(refs.categoria.value);
           refs.formHint.textContent = `${selected ? selected.textContent : refs.categoria.value}: ${meta ? meta.help : 'Categoria seleccionada.'}`;
         } else {
-          refs.formHint.textContent = 'Antes de enviar, revisa que la matrícula y la categoría sean correctas.';
+          refs.formHint.textContent = 'Completá los tres pasos para habilitar el envío.';
         }
         updateProcessRail();
       });
