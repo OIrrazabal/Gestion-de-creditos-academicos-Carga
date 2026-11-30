@@ -1,385 +1,1615 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-    <base target="_top">
-    <?!= HtmlService.createHtmlOutputFromFile('styles').getContent(); ?>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style><?!= include('styles'); ?></style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
-<div class="main-container">
-  <div class="content-wrapper">
-    <div class="content-wrapper card mb-3">
-      <img class="card-img-top mx-auto" src="https://i.imgur.com/A5gWkLy.jpg" alt="Encabezado DEI" style="max-width: 100%; height: auto;">
-      <div class="card-body text-center">
-        <small class="text-muted">Filipenses 4:13 - "Todo lo puedo en Cristo que me fortalece"</small>
-      </div>
+  <div class="app-shell">
+    <header class="masthead">
+      <img class="masthead-image" src="https://i.imgur.com/A5gWkLy.jpg" alt="Encabezado del Departamento de Electrónica e Informática">
+    </header>
+
+    <div class="title-row">
+      <h1 class="page-title">Carga de créditos DEI</h1>
+      <p class="page-lead">Identifica al alumno, elige la categoría y adjunta el certificado PDF.</p>
     </div>
 
-    <div style="text-align: center; margin-bottom: var(--spacing-xl);">
-      <h2 style="color: var(--primary-color); font-weight: 700; margin: 0; font-size: 28px;">
-        🔎 Módulo de Carga de Créditos
-      </h2>
-      <p style="color: var(--text-secondary); margin-top: var(--spacing-xs); font-size: 16px;">
-        Sistema de gestión académica de créditos
-      </p>
+    <div class="layout">
+      <main class="form-column">
+
+        <section class="block" aria-labelledby="blockStudent">
+          <h2 class="block-title" id="blockStudent">Alumno</h2>
+
+          <div class="field">
+            <label for="matricula" class="field-label">Matrícula</label>
+            <div class="suggestions-wrap">
+              <svg class="input-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
+              <input type="text" class="input input-search" id="matricula" placeholder="Ej: Y08376" autocomplete="off" spellcheck="false">
+              <div id="suggestions" aria-live="polite"></div>
+            </div>
+            <small id="matriculaError" class="text-danger d-none">La matrícula solo admite letras y números, sin espacios ni símbolos.</small>
+            <input type="hidden" id="folderUrl">
+            <div id="selectedName" class="student-pill is-empty">Sin alumno seleccionado</div>
+          </div>
+
+          <div id="newStudentForm" class="callout" style="display:none;">
+            <p class="callout-title">Matrícula no encontrada</p>
+            <p class="callout-text">Si el alumno es nuevo, completa sus datos para crear su carpeta y registrar su ficha.</p>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="newStudentName" class="field-label">Nombre completo</label>
+                <input type="text" class="input" id="newStudentName" placeholder="Ej: Omar Irrazabal">
+              </div>
+              <div class="field">
+                <label for="newStudentCareer" class="field-label">Carrera</label>
+                <select class="select" id="newStudentCareer">
+                  <option value="">Seleccione una carrera</option>
+                  <option value="Ingenieria Electronica">Ingeniería Electrónica</option>
+                  <option value="Ingenieria Informatica">Ingeniería Informática</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-primary js-action" onclick="guardarAlumnoNuevo()">Guardar alumno</button>
+              <button type="button" class="btn btn-secondary" onclick="ocultarNuevoAlumno()">Cancelar</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="blockLoad">
+          <h2 class="block-title" id="blockLoad">Carga</h2>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="categoria" class="field-label">Categoría de crédito</label>
+              <select id="categoria" class="select" required>
+                <option value="">Seleccione una categoría</option>
+                <option value="A">A - Cursos optativos</option>
+                <option value="B">B - Congresos</option>
+                <option value="C">C - Ayudantías</option>
+                <option value="D">D - Extensión</option>
+                <option value="E">E - Pasantías</option>
+                <option value="F">F - Otros</option>
+                <option value="SI">SI - Suficiencia Inglés</option>
+                <option value="AP">AP - Aprobación de Pasantía</option>
+              </select>
+              <div id="creditWarning" class="helper"></div>
+            </div>
+
+            <div class="field">
+              <label for="creditos" class="field-label">Créditos</label>
+              <input class="input input-number" type="number" id="creditos" min="0.5" max="20" step="0.5" placeholder="1.5" required>
+              <div id="creditHint" class="helper">Incrementos de 0.5.</div>
+            </div>
+          </div>
+
+          <div id="categoryPreview" class="category-preview is-hidden" aria-live="polite"></div>
+
+          <div class="field" id="mesaField" style="display:none; margin-top:16px;">
+            <label for="mesaSolicitud" class="field-label">Solicitud de Mesa de Entrada</label>
+            <select id="mesaSolicitud" class="select"></select>
+            <div id="mesaHint" class="helper"></div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="blockFile">
+          <h2 class="block-title" id="blockFile">Certificado</h2>
+
+          <div class="dropzone">
+            <input class="file-input" type="file" id="pdfFile" accept="application/pdf" aria-describedby="fileName">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9.5 13.5L12 11l2.5 2.5"/></svg>
+            <div class="dropzone-text">
+              <label for="pdfFile" class="dropzone-label">Arrastra el PDF o <span>elige un archivo</span></label>
+              <div id="fileName" class="file-name">Ningún archivo seleccionado.</div>
+            </div>
+          </div>
+        </section>
+
+        <div id="inlineMessage" class="is-hidden" aria-live="polite"></div>
+      </main>
+
+      <aside class="voucher" aria-label="Resumen de la carga">
+        <h2 class="voucher-title">Resumen de la carga</h2>
+        <div class="voucher-body">
+        <ol class="voucher-list">
+          <li class="rail-step is-current" id="railStudent">
+            <span class="rail-mark" aria-hidden="true"></span>
+            <span class="voucher-key">Alumno</span>
+            <span class="voucher-val" id="sumStudent">Pendiente</span>
+          </li>
+          <li class="rail-step" id="railCategory">
+            <span class="rail-mark" aria-hidden="true"></span>
+            <span class="voucher-key">Categoría</span>
+            <span class="voucher-val" id="sumCategory">Pendiente</span>
+          </li>
+          <li class="rail-step" id="railCredits">
+            <span class="rail-mark" aria-hidden="true"></span>
+            <span class="voucher-key">Créditos</span>
+            <span class="voucher-val num" id="sumCredits">Pendiente</span>
+          </li>
+          <li class="rail-step" id="railFile">
+            <span class="rail-mark" aria-hidden="true"></span>
+            <span class="voucher-key">PDF</span>
+            <span class="voucher-val" id="sumFile">Pendiente</span>
+          </li>
+        </ol>
+
+        <div class="ledger is-hidden" id="studentLedger">
+          <h3 class="ledger-title">Saldo del alumno</h3>
+          <table class="ledger-table">
+            <thead><tr><th scope="col">Cat.</th><th scope="col" class="num">Usados</th><th scope="col" class="num">Límite</th></tr></thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="voucher-foot">
+          <button id="btnSubmit" class="btn btn-primary btn-block js-action" onclick="procesarCarga()">Cargar y asignar</button>
+          <p class="status-line" id="formHint">Antes de enviar, revisa que la matrícula y la categoría sean correctas.</p>
+          <span id="railReady" class="sr-only">Listo para enviar</span>
+        </div>
+      </aside>
+      <aside class="preview-panel" aria-label="Vista previa del PDF">
+        <h2 class="voucher-title">Vista previa</h2>
+        <p class="preview-empty">Elige un PDF para ver la vista previa.</p>
+        <div class="pdf-thumb is-hidden" id="pdfThumbWrap">
+          <button type="button" class="pdf-thumb-btn" id="pdfThumbBtn" title="Ver más grande" aria-label="Ver el PDF más grande">
+            <canvas id="pdfThumbCanvas" aria-hidden="true"></canvas>
+          </button>
+          <p class="pdf-thumb-meta" id="pdfThumbMeta"></p>
+        </div>
+      </aside>
     </div>
 
-    <div class="search-form">
-      <!-- Matrícula Section -->
-      <div class="form-group">
-        <label for="matricula" class="form-label">Matrícula del Estudiante</label>
-        <div style="position: relative;">
-          <input type="text" class="form-control" id="matricula" placeholder="Ingrese la matrícula (ej: Y08376)" autocomplete="off">
-          <div id="suggestions"></div>
-        </div>
-        <small id="matriculaError" class="text-danger d-none">La matrícula debe ser alfanumérica (sin espacios ni símbolos).</small>
-        <input type="hidden" id="folderUrl">
-        <div id="selectedName"></div>
-      </div>
+    <footer class="footer">
+      <span>Desarrollado por: <strong>Omar Irrazabal</strong> <span class="dev-mark" aria-hidden="true">OI</span></span>
+      <span>Universidad Católica "Nuestra Señora de la Asunción" - DEI</span>
+    </footer>
+  </div>
 
-      <!-- Category and Credits Row -->
-      <div class="form-row">
-        <div class="form-col">
-          <label class="form-label" for="categoria">Categoría de Crédito</label>
-          <select id="categoria" class="form-control" required>
-            <option value="">Seleccione una Categoría</option>
-            <option value="A">A - Cursos Optativos</option>
-            <option value="B">B - Congresos</option>
-            <option value="C">C - Ayudantías</option>
-            <option value="D">D - Extensión</option>
-            <option value="E">E - Pasantías</option>
-            <option value="F">F - Otros</option>
-            <option value="SI">SI - Aprobación de Suficiencia Inglés</option>
-            <option value="AP">AP - Aprobación de Pasantía</option>
-          </select>
-        </div>
-        <div class="form-col form-col-fixed">
-          <label class="form-label" for="creditos">Créditos</label>
-          <input class="form-control" 
-                 type="number" 
-                 id="creditos" 
-                 min="0.5" 
-                 max="20" 
-                 step="0.5" 
-                 placeholder="1.5"
-                 list="creditValues" 
-                 required>
-          <datalist id="creditValues">
-            <option value="0.5">
-            <option value="1">
-            <option value="1.5">
-            <option value="2">
-            <option value="2.5">
-            <option value="3">
-            <option value="4">
-            <option value="5">
-            <option value="6">
-            <option value="8">
-            <option value="10">
-            <option value="12">
-            <option value="15">
-            <option value="20">
-          </datalist>
-          <small class="form-text text-muted">Solo valores en 0.5 incrementos (ej: 1, 1.5, 2)</small>
+  <div id="busyOverlay" class="busy-overlay" aria-hidden="true">
+    <div class="busy-card" role="status" aria-live="polite">
+      <div class="busy-head">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <h2 class="busy-title" id="busyTitle">Preparando proceso</h2>
+          <p class="busy-subtitle" id="busySubtitle">Aguarda un momento mientras se prepara la operación.</p>
         </div>
       </div>
-
-      <!-- File Upload and Submit Section -->
-      <div class="form-group">
-        <div class="file-upload-section">
-          <div class="file-col">
-            <label class="form-label" for="pdfFile">Certificado (PDF)</label>
-            <input class="form-control" type="file" id="pdfFile" accept=".pdf" required>
-          </div>
-          <div class="button-col">
-            <button id="btnSubmit" class="btn-primary" onclick="procesarCarga()">
-              Cargar y Asignar
-            </button>
-          </div>
-        </div>
+      <div class="progress-track">
+        <div id="busyProgress" class="progress-fill"></div>
       </div>
-
-      <div id="mensaje"></div>
+      <div class="busy-foot">
+        <span id="busyStep">Iniciando...</span>
+        <span id="busyPercent" class="num">0%</span>
+      </div>
     </div>
   </div>
-</div>
 
-    <!-- Loader overlay -->
-    <div id="loaderOverlay" class="loader-overlay">
-      <div class="loader-box">
-        <div class="loader-title">Subiendo archivo <span id="loaderPercentText" class="loader-percent">0%</span></div>
-        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-        <div id="loaderSub" class="loader-sub">Preparando subida...</div>
+  <div id="pdfViewerOverlay" class="pdf-viewer-overlay" aria-hidden="true">
+    <div class="pdf-viewer-card" role="dialog" aria-modal="true" aria-label="Vista previa del PDF">
+      <div class="pdf-viewer-head">
+        <strong id="pdfViewerTitle">Vista previa</strong>
+        <button type="button" class="btn btn-secondary" id="pdfViewerClose">Cerrar</button>
+      </div>
+      <div class="pdf-viewer-pages" id="pdfViewerPages"></div>
+    </div>
+  </div>
+
+  <div id="dialogOverlay" class="dialog-overlay" aria-hidden="true">
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-top">
+        <div id="dialogIcon" class="dialog-icon info" aria-hidden="true"></div>
+        <div>
+          <h2 class="dialog-title" id="dialogTitle">Titulo</h2>
+          <p class="dialog-message" id="dialogMessage"></p>
+        </div>
+      </div>
+      <div id="dialogDetail" class="dialog-detail" style="display:none;"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="dialogClose" onclick="closeDialog()">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="dialogNew" onclick="nuevaCarga()" hidden>Nueva carga</button>
       </div>
     </div>
+  </div>
 
-<footer style="text-align: center; margin-top: var(--spacing-xl); padding-top: var(--spacing-lg); border-top: 1px solid var(--border-color); font-size: 14px; color: var(--text-secondary);">
-  <div style="font-weight: 500;">Desarrollado por Omar Irrazabal</div>
-  <div style="font-size: 12px; margin-top: 4px; opacity: 0.7;">Universidad Católica "Nuestra Señora de la Asunción" - DEI</div>
-</footer>
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
 
-<script>
-  // Función para obtener los datos del formulario y enviarlos a Apps Script
-  function procesarCarga() {
-    const matricula = document.getElementById('matricula').value.trim();
-    const categoria = document.getElementById('categoria').value;
-    const creditos = document.getElementById('creditos').value;
-    const fileElement = document.getElementById('pdfFile');
-    const folderUrl = document.getElementById('folderUrl').value || '';
-    const mensaje = document.getElementById('mensaje');
-    
-    // Validaciones mínimas
-    // Special categories: SI requires no credits but writes "Aprobado" in column 5; AP uploads only
-    const needsCredits = !(categoria === 'SI' || categoria === 'AP');
-    if (!matricula || !categoria || (needsCredits && !creditos) || fileElement.files.length === 0) {
-      mensaje.style.color = 'red';
-      mensaje.innerText = 'Por favor, complete todos los campos y adjunte un archivo.';
-      return;
+  <script>
+    const LIMITES_CATEGORIA = {
+      A: 12,
+      B: 4,
+      C: 10,
+      D: 2,
+      E: 10,
+      F: 4,
+      SI: 0,
+      AP: 0
+    };
+
+    const MAX_FILE_SIZE = 15 * 1024 * 1024;
+
+    const CATEGORY_META = {
+      A: { name: 'Cursos optativos', tone: 'cat-a', help: 'Carga créditos por cursos optativos. Límite total: 12 créditos.' },
+      B: { name: 'Congresos', tone: 'cat-b', help: 'Registra participación en congresos. Límite total: 4 créditos.' },
+      C: { name: 'Ayudantías', tone: 'cat-c', help: 'Usa esta categoría para ayudantías académicas. Límite total: 10 créditos.' },
+      D: { name: 'Extensión', tone: 'cat-d', help: 'Actividades de extensión universitaria. Límite total: 2 créditos.' },
+      E: { name: 'Pasantías', tone: 'cat-e', help: 'Pasantías con asignación de créditos. Límite total: 10 créditos.' },
+      F: { name: 'Otros', tone: 'cat-f', help: 'Casos especiales autorizados. Límite total: 4 créditos.' },
+      SI: { name: 'Suficiencia Inglés', tone: 'cat-si', help: 'Solo registra la aprobación. No solicita créditos.' },
+      AP: { name: 'Aprobación de Pasantía', tone: 'cat-ap', help: 'Solo registra la aprobación de pasantía. No solicita créditos.' }
+    };
+
+    const state = {
+      students: [],
+      selectedStudent: null,
+      categoryAvailable: null,
+      busyTimer: null,
+      progressTimer: null,
+      busyPhases: ['Preparando archivo', 'Leyendo datos', 'Enviando a Drive', 'Actualizando hoja', 'Cerrando proceso'],
+      phaseIndex: 0
+    };
+
+    const refs = {
+      matricula: document.getElementById('matricula'),
+      categoria: document.getElementById('categoria'),
+      creditos: document.getElementById('creditos'),
+      pdfFile: document.getElementById('pdfFile'),
+      suggestions: document.getElementById('suggestions'),
+      selectedName: document.getElementById('selectedName'),
+      newStudentForm: document.getElementById('newStudentForm'),
+      newStudentName: document.getElementById('newStudentName'),
+      newStudentCareer: document.getElementById('newStudentCareer'),
+      folderUrl: document.getElementById('folderUrl'),
+      btnSubmit: document.getElementById('btnSubmit'),
+      railStudent: document.getElementById('railStudent'),
+      railCategory: document.getElementById('railCategory'),
+      railFile: document.getElementById('railFile'),
+      railReady: document.getElementById('railReady'),
+      inlineMessage: document.getElementById('inlineMessage'),
+      formHint: document.getElementById('formHint'),
+      fileName: document.getElementById('fileName'),
+      creditWarning: document.getElementById('creditWarning'),
+      categoryPreview: document.getElementById('categoryPreview'),
+      creditHint: document.getElementById('creditHint'),
+      matError: document.getElementById('matriculaError'),
+      busyOverlay: document.getElementById('busyOverlay'),
+      busyTitle: document.getElementById('busyTitle'),
+      busySubtitle: document.getElementById('busySubtitle'),
+      busyProgress: document.getElementById('busyProgress'),
+      busyStep: document.getElementById('busyStep'),
+      busyPercent: document.getElementById('busyPercent'),
+      dialogOverlay: document.getElementById('dialogOverlay'),
+      dialogIcon: document.getElementById('dialogIcon'),
+      dialogTitle: document.getElementById('dialogTitle'),
+      dialogMessage: document.getElementById('dialogMessage'),
+      dialogDetail: document.getElementById('dialogDetail'),
+      toastRegion: document.getElementById('toastRegion')
+    };
+
+    function escapeText(value) {
+      return String(value == null ? '' : value);
     }
-    
-    // Deshabilitar el botón y mostrar mensaje de espera
-    mensaje.style.color = 'blue';
-    mensaje.innerText = 'Procesando... no cierre esta ventana.';
-    const btn = document.getElementById('btnSubmit');
-    btn.disabled = true;
 
-    // Leer el archivo como Base64 (más fiable para Apps Script)
-    const file = fileElement.files[0];
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      // e.target.result tiene la forma 'data:application/pdf;base64,AAAA...'
-      let base64String = e.target.result;
-      const prefix = ';base64,';
-      const idx = base64String.indexOf(prefix);
-      if (idx > -1) base64String = base64String.substring(idx + prefix.length);
+    function normalizeError(error) {
+      if (!error) return 'Se produjo un error inesperado.';
+      const raw = typeof error === 'string' ? error : (error.message || error.toString() || 'Error desconocido');
+      return raw.replace(/^Exception:\s*/i, '').trim();
+    }
 
-      // Mostrar loader
-      const overlay = document.getElementById('loaderOverlay');
-      const fill = document.getElementById('progressFill');
-      const pctText = document.getElementById('loaderPercentText');
-      const sub = document.getElementById('loaderSub');
-      overlay.style.display = 'flex';
-      fill.style.width = '0%'; pctText.innerText = '0%'; sub.innerText = 'Iniciando...';
+    function getCategoryMeta(categoria) {
+      return CATEGORY_META[categoria] || null;
+    }
 
-      // Simulated upload progress (will ramp until server response)
-      let simulated = 0;
-      let simInterval = setInterval(() => {
-        simulated += Math.random() * 8; // increase 0-8%
-        if (simulated > 95) simulated = 95; // don't reach 100 until server confirms
-        fill.style.width = simulated.toFixed(0) + '%';
-        pctText.innerText = simulated.toFixed(0) + '%';
-        sub.innerText = 'Subiendo...';
-      }, 300);
+    function formatBytes(bytes) {
+      if (!bytes && bytes !== 0) return '';
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
 
-      // Llamar a la función del lado del servidor (Google Apps Script)
-      google.script.run
-        .withSuccessHandler(function(res){
-          clearInterval(simInterval);
-          fill.style.width = '100%'; pctText.innerText = '100%'; sub.innerText = 'Completado';
-          setTimeout(()=>{ overlay.style.display='none'; }, 700);
-          manejarExito(res);
-        })
-        .withFailureHandler(function(err){
-          clearInterval(simInterval);
-          sub.innerText = 'Error en la subida';
-          pctText.innerText = '0%';
-          setTimeout(()=>{ overlay.style.display='none'; }, 1200);
-          manejarFallo(err);
-        })
-        .procesarDatos({
-          matricula: matricula,
-          categoria: categoria,
-          creditos: creditos,
-          folderUrl: folderUrl,
-          fileName: file.name,
-          mimeType: file.type,
-          fileData: base64String // Enviar como Base64 string
-        });
-    };
-    // track read progress
-    reader.onprogress = function(pe){
-      if (pe.lengthComputable) {
-        const p = Math.round((pe.loaded/pe.total)*40); // assign up to 40% for read
-        const fill = document.getElementById('progressFill');
-        const pctText = document.getElementById('loaderPercentText');
-        fill.style.width = p + '%'; pctText.innerText = p + '%';
-        document.getElementById('loaderSub').innerText = 'Leyendo archivo...';
-        document.getElementById('loaderOverlay').style.display = 'flex';
+    function setFieldState(element, stateName) {
+      if (!element) return;
+      element.classList.remove('is-valid', 'is-invalid', 'is-warning');
+      if (stateName) element.classList.add(stateName);
+    }
+
+    function updateProcessRail() {
+      const hasStudent = !!(refs.matricula.value.trim() && (state.selectedStudent || refs.folderUrl.value || refs.newStudentForm.style.display !== 'none'));
+      const hasCategory = !!refs.categoria.value;
+      const hasFile = !!(refs.pdfFile.files && refs.pdfFile.files[0]);
+      const isReady = hasStudent && hasCategory && hasFile && refs.newStudentForm.style.display === 'none';
+      const steps = [
+        { node: refs.railStudent, done: hasStudent },
+        { node: refs.railCategory, done: hasCategory },
+        { node: refs.railFile, done: hasFile },
+        { node: refs.railReady, done: isReady }
+      ];
+      const currentIndex = Math.max(0, steps.findIndex((step) => !step.done));
+
+      steps.forEach((step, index) => {
+        if (!step.node) return;
+        step.node.classList.remove('is-active', 'is-complete', 'is-current');
+        if (step.done) step.node.classList.add('is-complete');
+        if (!isReady && index === currentIndex) step.node.classList.add('is-current');
+        if (isReady && index === steps.length - 1) step.node.classList.add('is-current');
+      });
+      updateSummary(hasStudent, hasCategory, hasFile, isReady);
+    }
+
+    function setSummaryRow(rowId, valueId, text, done, current) {
+      const row = document.getElementById(rowId);
+      const val = document.getElementById(valueId);
+      if (!row || !val) return;
+      val.textContent = text;
+      row.classList.toggle('is-complete', !!done);
+      row.classList.toggle('is-current', !!current);
+    }
+
+    function updateSummary(hasStudent, hasCategory, hasFile, isReady) {
+      const categoria = refs.categoria.value;
+      const isSpecial = categoria === 'SI' || categoria === 'AP';
+      const pendingNew = refs.newStudentForm.style.display !== 'none';
+      const matricula = refs.matricula.value.trim();
+      const studentName = refs.selectedName.classList.contains('is-empty') ? '' : refs.selectedName.textContent;
+      const studentText = pendingNew
+        ? `${matricula} (alumno nuevo sin guardar)`
+        : hasStudent ? [matricula, studentName].filter(Boolean).join(' · ') : 'Pendiente';
+      const selected = refs.categoria.options[refs.categoria.selectedIndex];
+      const creditValue = refs.creditos.value;
+      const hasCredits = isSpecial || !!creditValue;
+      const creditText = isSpecial ? 'No aplica' : creditValue ? `${creditValue}` : 'Pendiente';
+      const file = refs.pdfFile.files && refs.pdfFile.files[0];
+      const order = [hasStudent && !pendingNew, hasCategory, hasCategory && hasCredits, hasFile];
+      const current = order.findIndex((done) => !done);
+      setSummaryRow('railStudent', 'sumStudent', studentText, order[0], current === 0);
+      setSummaryRow('railCategory', 'sumCategory', hasCategory && selected ? selected.textContent : 'Pendiente', order[1], current === 1);
+      setSummaryRow('railCredits', 'sumCredits', creditText, order[2], current === 2);
+      setSummaryRow('railFile', 'sumFile', file ? file.name : 'Pendiente', order[3], current === 3);
+      refs.btnSubmit.classList.toggle('is-ready', current === -1);
+      renderLedger();
+    }
+
+    function renderLedger() {
+      const wrap = document.getElementById('studentLedger');
+      const body = document.getElementById('ledgerBody');
+      if (!wrap || !body) return;
+      const credits = state.selectedStudent && state.selectedStudent.creditos;
+      if (!credits) {
+        wrap.classList.add('is-hidden');
+        body.innerHTML = '';
+        return;
       }
-    };
-    reader.readAsDataURL(file);
-  }
+      body.innerHTML = '';
+      Object.keys(LIMITES_CATEGORIA).filter((key) => LIMITES_CATEGORIA[key] > 0).forEach((key) => {
+        const used = Number(credits[key]) || 0;
+        const limit = LIMITES_CATEGORIA[key];
+        const row = document.createElement('tr');
+        if (key === refs.categoria.value) row.className = 'is-selected';
+        if (used >= limit) row.classList.add('is-full');
+        const c1 = document.createElement('td');
+        c1.innerHTML = `<span class="ledger-cat ${CATEGORY_META[key].tone}"></span>`;
+        c1.appendChild(document.createTextNode(`${key} ${CATEGORY_META[key].name}`));
+        const c2 = document.createElement('td');
+        c2.className = 'num';
+        c2.textContent = used;
+        const c3 = document.createElement('td');
+        c3.className = 'num';
+        c3.textContent = limit;
+        row.appendChild(c1); row.appendChild(c2); row.appendChild(c3);
+        body.appendChild(row);
+      });
+      // Aprobaciones sin créditos: SI (columna E) y AP (columna L)
+      [['SI', state.selectedStudent.si], ['AP', state.selectedStudent.ap]].forEach(([key, valor]) => {
+        const aprobado = /aprobad/i.test(String(valor || ''));
+        const row = document.createElement('tr');
+        row.className = 'ledger-status' + (key === refs.categoria.value ? ' is-selected' : '');
+        const c1 = document.createElement('td');
+        c1.innerHTML = '<span class="ledger-cat ' + CATEGORY_META[key].tone + '"></span>';
+        c1.appendChild(document.createTextNode(key + ' ' + CATEGORY_META[key].name));
+        const c2 = document.createElement('td');
+        c2.colSpan = 2;
+        c2.className = 'num ' + (aprobado ? 'is-approved' : 'is-pending');
+        c2.textContent = aprobado ? String(valor).trim() : 'Pendiente';
+        row.appendChild(c1); row.appendChild(c2);
+        body.appendChild(row);
+      });
+      wrap.classList.remove('is-hidden');
+    }
 
-  // --- Autocomplete preload ---
-  let students = [];
-  function initAutocomplete() {
-    google.script.run.withSuccessHandler(function(list) {
-      students = list || [];
-    }).getAllStudents();
+    function setCategoryTone(categoria) {
+      const tones = Object.values(CATEGORY_META).map((item) => item.tone);
+      refs.categoria.classList.remove(...tones);
+      refs.categoryPreview.classList.remove(...tones);
+      const meta = getCategoryMeta(categoria);
+      if (!meta) return;
+      refs.categoria.classList.add(meta.tone);
+      refs.categoryPreview.classList.add(meta.tone);
+    }
 
-    const input = document.getElementById('matricula');
-    const box = document.getElementById('suggestions');
-    input.addEventListener('input', function() {
-      const q = input.value.trim();
-      box.innerHTML = '';
-      document.getElementById('folderUrl').value = '';
-      const sel = document.getElementById('selectedName');
-      if (!q) { sel.innerText = ''; sel.classList.remove('selected-large'); }
-      if (q.length < 2) { box.style.display = 'none'; return; }
-      const qNorm = q.replace(/^0+/, '').toUpperCase();
-      const matches = students.filter(s => (s.matricula || '').replace(/^0+/, '').toUpperCase().indexOf(qNorm) === 0 || (s.matricula || '').indexOf(q) === 0);
-      if (matches.length === 0) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    function renderCategoryPreview(categoria, available, consumed) {
+      const meta = getCategoryMeta(categoria);
+      if (!meta) {
+        refs.categoryPreview.className = 'category-preview is-hidden';
+        refs.categoryPreview.innerHTML = '';
+        return;
+      }
+
+      const limite = LIMITES_CATEGORIA[categoria];
+      const isSpecial = categoria === 'SI' || categoria === 'AP';
+      const apPrevio = categoria === 'AP' && state.selectedStudent ? String(state.selectedStudent.ap || '') : '';
+      const availabilityText = categoria === 'AP' && /\(\s*2\s*\)/.test(apPrevio)
+        ? 'Ya tiene 2 pasantías (máximo)'
+        : categoria === 'AP' && /aprobad/i.test(apPrevio)
+          ? 'Ya tiene 1 · se registrará como Aprobado (2)'
+          : isSpecial
+        ? 'No requiere créditos'
+        : available == null
+          ? `Límite: ${limite} créditos`
+          : `Disponibles: ${available} de ${limite}`;
+
+      refs.categoryPreview.className = `category-preview ${meta.tone}`;
+      refs.categoryPreview.innerHTML = `
+        <div class="category-preview-head">
+          <span class="category-dot"></span>
+          <strong>${categoria} - ${meta.name}</strong>
+          <span>${availabilityText}</span>
+        </div>
+        <p>${meta.help}</p>
+        ${!isSpecial && consumed != null ? `<div class="category-meter"><span style="width:${Math.min(100, (consumed / limite) * 100)}%"></span></div>` : ''}
+      `;
+    }
+
+    function setInlineMessage(type, title, text) {
+      if (!title && !text) {
+        refs.inlineMessage.className = 'is-hidden';
+        refs.inlineMessage.innerHTML = '';
+        return;
+      }
+      refs.inlineMessage.className = type || 'info';
+      refs.inlineMessage.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'message-card';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'message-title';
+      titleEl.textContent = title || '';
+      const textEl = document.createElement('div');
+      textEl.className = 'message-text';
+      textEl.textContent = text || '';
+      card.appendChild(titleEl);
+      card.appendChild(textEl);
+      refs.inlineMessage.appendChild(card);
+    }
+
+    function clearInlineMessage() {
+      setInlineMessage('', '', '');
+    }
+
+    function showToast(type, title, text, timeoutMs) {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type || 'info'}`;
+      const t1 = document.createElement('div');
+      t1.className = 'toast-title';
+      t1.textContent = title || '';
+      const t2 = document.createElement('div');
+      t2.className = 'toast-text';
+      t2.textContent = text || '';
+      toast.appendChild(t1);
+      toast.appendChild(t2);
+      refs.toastRegion.appendChild(toast);
+
+      const duration = timeoutMs || 4200;
+      window.setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        window.setTimeout(() => toast.remove(), 250);
+      }, duration);
+    }
+
+    function openDialog(type, title, message, detail) {
+      if (refs.dialogOverlay.style.display !== 'flex') state.lastFocus = document.activeElement;
+      showDialogNewLoad(false);
+      const iconMap = {
+        success: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        error: '<path d="M12 7v6"/><path d="M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',
+        warning: '<path d="M12 9v4"/><path d="M12 16.5v.5"/><path d="M10.3 4.2L2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>',
+        info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.5"/>'
+      };
+      refs.dialogIcon.className = `dialog-icon ${type || 'info'}`;
+      refs.dialogIcon.innerHTML = `<svg viewBox="0 0 24 24">${iconMap[type] || iconMap.info}</svg>`;
+      refs.dialogTitle.textContent = title || '';
+      refs.dialogMessage.textContent = message || '';
+      if (detail) {
+        refs.dialogDetail.style.display = 'block';
+        refs.dialogDetail.textContent = detail;
+      } else {
+        refs.dialogDetail.style.display = 'none';
+        refs.dialogDetail.textContent = '';
+      }
+      refs.dialogOverlay.style.display = 'flex';
+      refs.dialogOverlay.setAttribute('aria-hidden', 'false');
+      const closeBtn = document.getElementById('dialogClose');
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeDialog() {
+      refs.dialogOverlay.style.display = 'none';
+      refs.dialogOverlay.setAttribute('aria-hidden', 'true');
+      showDialogNewLoad(false);
+      const back = state.lastFocus;
+      state.lastFocus = null;
+      if (back && document.contains(back) && typeof back.focus === 'function') back.focus();
+    }
+
+    function showDialogNewLoad(show) {
+      const btn = document.getElementById('dialogNew');
+      if (!btn) return;
+      btn.hidden = !show;
+      if (show) btn.focus();
+    }
+
+    function nuevaCarga() {
+      state.lastFocus = null;
+      closeDialog();
+      resetForm();
+    }
+
+    function trapDialogFocus(event) {
+      if (event.key !== 'Tab' || refs.dialogOverlay.style.display !== 'flex') return;
+      const items = [...refs.dialogOverlay.querySelectorAll('button:not([hidden])')];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!refs.dialogOverlay.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    function startBusy(title, subtitle, step) {
+      stopBusy();
+      refs.busyTitle.textContent = title || 'Procesando';
+      refs.busySubtitle.textContent = subtitle || 'Aguarda un momento.';
+      refs.busyStep.textContent = step || 'Iniciando...';
+      refs.busyProgress.style.width = '8%';
+      refs.busyPercent.textContent = '8%';
+      refs.busyOverlay.style.display = 'flex';
+      refs.busyOverlay.setAttribute('aria-hidden', 'false');
+      state.phaseIndex = 0;
+
+      state.busyTimer = window.setInterval(() => {
+        state.phaseIndex = (state.phaseIndex + 1) % state.busyPhases.length;
+        refs.busySubtitle.textContent = state.busyPhases[state.phaseIndex];
+      }, 1200);
+
+      state.progressTimer = window.setInterval(() => {
+        const current = parseInt(refs.busyProgress.style.width || '0', 10) || 0;
+        const next = Math.min(94, current + 3);
+        refs.busyProgress.style.width = next + '%';
+        refs.busyPercent.textContent = next + '%';
+      }, 350);
+    }
+
+    function updateBusy(progress, step, subtitle) {
+      const safe = Math.max(0, Math.min(100, Number(progress) || 0));
+      refs.busyProgress.style.width = safe + '%';
+      refs.busyPercent.textContent = safe + '%';
+      if (step) refs.busyStep.textContent = step;
+      if (subtitle) refs.busySubtitle.textContent = subtitle;
+    }
+
+    function finishBusy() {
+      stopBusy();
+      updateBusy(100, 'Listo', 'Proceso completado');
+      window.setTimeout(() => {
+        refs.busyOverlay.style.display = 'none';
+        refs.busyOverlay.setAttribute('aria-hidden', 'true');
+        refs.busyProgress.style.width = '0%';
+        refs.busyPercent.textContent = '0%';
+      }, 420);
+    }
+
+    function stopBusy() {
+      if (state.busyTimer) {
+        window.clearInterval(state.busyTimer);
+        state.busyTimer = null;
+      }
+      if (state.progressTimer) {
+        window.clearInterval(state.progressTimer);
+        state.progressTimer = null;
+      }
+    }
+
+    function setActionState(disabled) {
+      document.querySelectorAll('.js-action').forEach((button) => {
+        button.disabled = !!disabled;
+      });
+    }
+
+    function resetForm() {
+      refs.matricula.value = '';
+      refs.categoria.value = '';
+      refs.creditos.value = '';
+      refs.creditos.disabled = false;
+      refs.creditos.required = true;
+      refs.creditos.placeholder = '1.5';
+      refs.creditos.max = 20;
+      state.categoryAvailable = null;
+      refs.pdfFile.value = '';
+      refs.folderUrl.value = '';
+      refs.selectedName.className = 'student-pill is-empty';
+      refs.selectedName.textContent = 'Sin alumno seleccionado';
+      refs.newStudentForm.style.display = 'none';
+      refs.newStudentName.value = '';
+      refs.newStudentCareer.value = '';
+      refs.fileName.textContent = 'Ningún archivo seleccionado.';
+      if (window.pdfPreview) window.pdfPreview.clear();
+      refs.creditWarning.textContent = '';
+      refs.categoryPreview.className = 'category-preview is-hidden';
+      refs.categoryPreview.innerHTML = '';
+      refs.creditHint.textContent = 'Incrementos de 0.5.';
+      setFieldState(refs.matricula, '');
+      setFieldState(refs.categoria, '');
+      setFieldState(refs.creditos, '');
+      setFieldState(refs.pdfFile, '');
+      clearInlineMessage();
+      clearFieldErrors();
+      refs.formHint.textContent = 'Antes de enviar, revisa que la matrícula y la categoría sean correctas.';
+      state.selectedStudent = null;
+      updateCreditState();
+      updateProcessRail();
+      refs.matricula.focus();
+    }
+
+    function setSelectedStudent(name, empty) {
+      if (empty) {
+        refs.selectedName.className = 'student-pill is-empty';
+        refs.selectedName.textContent = 'Sin alumno seleccionado';
+        return;
+      }
+      refs.selectedName.className = 'student-pill';
+      refs.selectedName.textContent = name || 'Alumno seleccionado';
+    }
+
+    function showNewStudentForm(show) {
+      refs.newStudentForm.style.display = show ? 'block' : 'none';
+    }
+
+    function updateCreditStateBase() {
+      const categoria = refs.categoria.value;
+      const limite = LIMITES_CATEGORIA[categoria];
+      const isSpecial = categoria === 'SI' || categoria === 'AP';
+
+      if (isSpecial) {
+        refs.creditos.value = '';
+        refs.creditos.disabled = true;
+        refs.creditos.required = false;
+        refs.creditos.placeholder = 'No aplica para esta categoría';
+        refs.creditWarning.innerHTML = '<span class="text-info">Esta categoría no requiere créditos.</span>';
+      } else if (categoria) {
+        refs.creditos.disabled = false;
+        refs.creditos.required = true;
+        refs.creditos.placeholder = '1.5';
+        
+        if (state.selectedStudent && state.selectedStudent.creditos && limite) {
+          const consumidos = state.selectedStudent.creditos[categoria] || 0;
+          const disponible = Math.max(0, limite - consumidos);
+          refs.creditos.max = disponible;
+          refs.creditWarning.innerHTML = `<span class="text-info">Límite total: <strong>${limite}</strong> (Restan <strong>${disponible}</strong> créditos para este alumno).</span>`;
+        } else {
+          refs.creditos.max = limite || 20;
+          refs.creditWarning.innerHTML = `<span class="text-info">Límite para esta categoría: <strong>${limite || 20}</strong> créditos.</span>`;
+        }
+      } else {
+        refs.creditos.disabled = false;
+        refs.creditos.required = true;
+        refs.creditos.placeholder = '1.5';
+        refs.creditos.max = 20;
+        refs.creditWarning.textContent = '';
+      }
+    }
+
+    function updateFileNameBase() {
+      const file = refs.pdfFile.files && refs.pdfFile.files[0];
+      refs.fileName.textContent = file ? file.name : 'Ningún archivo seleccionado.';
+    }
+
+    function renderSuggestions(matches) {
+      refs.suggestions.innerHTML = '';
+      if (!matches.length) {
+        refs.suggestions.style.display = 'none';
+        return;
+      }
+
       const list = document.createElement('div');
       list.className = 'suggestions-list';
-      matches.slice(0, 30).forEach(item => {
-        const row = document.createElement('div');
+      matches.forEach((item) => {
+        const row = document.createElement('button');
+        row.type = 'button';
         row.className = 'suggestion-item';
-        row.innerHTML = `<div><strong>${item.matricula}</strong> — ${item.nombre}</div><div class='meta'>${item.carrera || ''}</div>`;
-        row.onclick = function() {
-          input.value = item.matricula;
-          document.getElementById('folderUrl').value = item.folderUrl || '';
-          const sel = document.getElementById('selectedName');
-          sel.innerText = item.nombre || '';
-          sel.classList.add('selected-large');
-          box.innerHTML = '';
-          box.style.display = 'none';
-        };
+        const title = document.createElement('div');
+        title.className = 'suggestion-title';
+        title.textContent = `${escapeText(item.matricula)} - ${escapeText(item.nombre)}`;
+        const meta = document.createElement('div');
+        meta.className = 'suggestion-meta';
+        meta.textContent = item.carrera || '';
+        row.appendChild(title);
+        row.appendChild(meta);
+        row.addEventListener('keydown', (event) => {
+          const items = [...refs.suggestions.querySelectorAll('.suggestion-item')];
+          const index = items.indexOf(row);
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            (items[index + 1] || items[0]).focus();
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (index === 0) refs.matricula.focus();
+            else items[index - 1].focus();
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            hideSuggestions();
+            refs.matricula.focus();
+          }
+        });
+        row.addEventListener('click', () => {
+          refs.matricula.value = item.matricula || '';
+          refs.folderUrl.value = item.folderUrl || '';
+          state.selectedStudent = item;
+          setSelectedStudent(item.nombre || '', false);
+          showNewStudentForm(false);
+          refs.suggestions.style.display = 'none';
+          clearInlineMessage();
+          setFieldError(refs.matricula, '');
+          setFieldState(refs.matricula, '');
+          updateCreditState();
+          updateProcessRail();
+          refs.categoria.focus();
+        });
         list.appendChild(row);
       });
-      box.innerHTML = '';
-      box.appendChild(list);
-      box.style.display = 'block';
-    });
 
-    // click fuera para ocultar
-    document.addEventListener('click', function(e) {
-      if (!box.contains(e.target) && e.target !== input) {
-        box.style.display = 'none';
+      refs.suggestions.appendChild(list);
+      refs.suggestions.style.display = 'block';
+    }
+
+    function hideSuggestions() {
+      refs.suggestions.style.display = 'none';
+      refs.suggestions.innerHTML = '';
+    }
+
+    function parseStudentMatches(query) {
+      const normalized = query.replace(/^0+/, '').toUpperCase();
+      return state.students.filter((student) => {
+        const matricula = String(student.matricula || '').replace(/^0+/, '').toUpperCase();
+        return matricula.indexOf(normalized) === 0 || String(student.matricula || '').indexOf(query) === 0;
+      });
+    }
+
+    function initAutocomplete() {
+      google.script.run
+        .withSuccessHandler((list) => {
+          state.students = Array.isArray(list) ? list : [];
+        })
+        .withFailureHandler((err) => {
+          setInlineMessage('warning', 'Autocompletado limitado', normalizeError(err));
+        })
+        .getAllStudents();
+
+      refs.matricula.addEventListener('input', () => {
+        const value = refs.matricula.value.trim();
+        hideSuggestions();
+        refs.folderUrl.value = '';
+        state.selectedStudent = null;
+        updateCreditState();
+        if (!value) {
+          setSelectedStudent('', true);
+          showNewStudentForm(false);
+          refs.matError.classList.add('d-none');
+          clearInlineMessage();
+          return;
+        }
+
+        if (value.length < 2) return;
+
+        const matches = parseStudentMatches(value);
+        if (!matches.length) {
+          setSelectedStudent('', true);
+          if (value.length >= 3 && /^[a-zA-Z0-9]+$/.test(value)) {
+            showNewStudentForm(true);
+            setInlineMessage('warning', 'Matrícula no encontrada', 'Puedes guardar un nuevo alumno para generar su carpeta y continuar con la carga.');
+          }
+          return;
+        }
+
+        showNewStudentForm(false);
+        renderSuggestions(matches.slice(0, 30));
+      });
+
+      refs.matricula.addEventListener('blur', () => {
+        const value = refs.matricula.value.trim();
+        if (value && !/^[a-zA-Z0-9]+$/.test(value)) {
+          refs.matError.classList.remove('d-none');
+        } else {
+          refs.matError.classList.add('d-none');
+        }
+        
+        if (value && !state.selectedStudent) {
+            const exact = state.students.find(s => String(s.matricula).toUpperCase() === value.toUpperCase());
+            if (exact) {
+                state.selectedStudent = exact;
+                refs.folderUrl.value = exact.folderUrl || '';
+                setSelectedStudent(exact.nombre || '', false);
+                updateCreditState();
+            }
+        }
+        window.setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || !active.closest('.suggestions-wrap')) hideSuggestions();
+        }, 180);
+      });
+
+      refs.matricula.addEventListener('keydown', (event) => {
+        const items = [...refs.suggestions.querySelectorAll('.suggestion-item')];
+        if (!items.length) return;
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          items[0].focus();
+        } else if (event.key === 'Enter' && items.length === 1) {
+          event.preventDefault();
+          items[0].click();
+        } else if (event.key === 'Escape') {
+          hideSuggestions();
+        }
+      });
+
+      refs.suggestions.addEventListener('focusout', () => {
+        window.setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || !active.closest('.suggestions-wrap')) hideSuggestions();
+        }, 120);
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('.suggestions-wrap')) {
+          hideSuggestions();
+        }
+      });
+    }
+
+    function validateCommonFieldsBase(requireFile) {
+      const matricula = refs.matricula.value.trim();
+      const categoria = refs.categoria.value;
+      const creditos = refs.creditos.value;
+      const file = refs.pdfFile.files && refs.pdfFile.files[0];
+      const needsCredits = !(categoria === 'SI' || categoria === 'AP');
+
+      if (!matricula || !/^[a-zA-Z0-9]+$/.test(matricula)) {
+        openDialog('warning', 'Revisa la matrícula', 'Ingresa una matrícula válida antes de continuar.');
+        return false;
       }
-    });
 
-    // simple matricula validation on blur
-    const matInput = document.getElementById('matricula');
-    matInput.addEventListener('blur', function() {
-      const v = matInput.value.trim();
-      const err = document.getElementById('matriculaError');
-      if (v && !/^[a-zA-Z0-9]+$/.test(v)) {
-        err.classList.remove('d-none');
-        document.getElementById('selectedName').classList.remove('selected-large');
+      if (!categoria) {
+        openDialog('warning', 'Falta la categoría', 'Selecciona una categoría de crédito.');
+        return false;
+      }
+
+      if (needsCredits && !creditos) {
+        openDialog('warning', 'Faltan créditos', 'Ingresa el valor de créditos para esta carga.');
+        return false;
+      }
+
+      if (requireFile && !file) {
+        openDialog('warning', 'Falta el archivo', 'Adjunta un PDF para completar la carga.');
+        return false;
+      }
+
+      return true;
+    }
+
+    function loadFileAsBase64(file, progressCb, doneCb, failCb) {
+      const reader = new FileReader();
+      reader.onprogress = (event) => {
+        if (!event.lengthComputable) return;
+        const percent = Math.max(1, Math.min(40, Math.round((event.loaded / event.total) * 40)));
+        progressCb(percent, 'Leyendo archivo', 'Preparando PDF para envío.');
+      };
+      reader.onload = (event) => {
+        let base64String = event.target.result || '';
+        const prefix = ';base64,';
+        const index = base64String.indexOf(prefix);
+        if (index > -1) base64String = base64String.substring(index + prefix.length);
+        doneCb(base64String);
+      };
+      reader.onerror = () => failCb(new Error('No se pudo leer el archivo PDF.'));
+      reader.readAsDataURL(file);
+    }
+
+    function postToServer(payload, successTitle, successText, successDetail) {
+      const runner = google.script.run
+        .withSuccessHandler((response) => {
+          finishBusy();
+          setActionState(false);
+          const serverMessage = typeof response === 'string' ? response : (response && response.message) || JSON.stringify(response || {});
+          
+          clearInlineMessage();
+          openDialog('success', successTitle, serverMessage || successText, successDetail || '');
+          refs.formHint.textContent = typeof response === 'string' ? response : successText;
+          if (successTitle === 'Guardado correctamente') {
+            state.lastFocus = null;
+            showDialogNewLoad(true);
+          }
+        })
+        .withFailureHandler((error) => {
+          finishBusy();
+          setActionState(false);
+          const message = normalizeError(error);
+          const isDrive = /Drive/i.test(message);
+          const title = isDrive ? 'Error de Drive' : 'No se pudo completar';
+          const detail = isDrive
+            ? 'Revisa permisos, acceso a la carpeta padre y vuelve a publicar el Web App si cambiaste scopes.'
+            : 'Si el problema persiste, revisa la consola de registros para ver el detalle técnico.';
+          setInlineMessage('error', title, message);
+          showToast('error', title, message, 5200);
+          openDialog(isDrive ? 'error' : 'warning', title, message, detail);
+        });
+
+      if (payload.method === 'procesarDatos') {
+        runner.procesarDatos(payload.data);
+      } else if (payload.method === 'crearAlumnoNuevo') {
+        runner.crearAlumnoNuevo(payload.data);
+      }
+    }
+
+    function procesarCarga() {
+      if (refs.newStudentForm.style.display !== 'none') {
+        clearFieldErrors();
+        setFieldError(refs.matricula, 'Primero guarda el alumno nuevo con el botón "Guardar alumno" y luego continúa con la carga.');
+        refs.newStudentName.focus();
+        return;
+      }
+
+      if (!validateCommonFields(true)) return;
+
+      const file = refs.pdfFile.files[0];
+      const matricula = refs.matricula.value.trim();
+      const categoria = refs.categoria.value;
+      const creditos = refs.creditos.value;
+      const folderUrl = refs.folderUrl.value || '';
+      const newStudentName = refs.newStudentName.value.trim();
+      const newStudentCareer = refs.newStudentCareer.value.trim();
+
+      setActionState(true);
+      clearInlineMessage();
+      startBusy('Preparando carga', 'Leyendo archivo PDF', 'Preparando archivo...');
+
+      loadFileAsBase64(
+        file,
+        (progress, step, subtitle) => updateBusy(progress, step, subtitle),
+        (base64String) => {
+          updateBusy(45, 'Enviando datos', 'Procesando información del alumno.');
+          postToServer(
+            {
+              method: 'procesarDatos',
+              data: {
+                matricula,
+                categoria,
+                creditos,
+                folderUrl,
+                mesaId: document.getElementById('mesaSolicitud').value || '',
+                fileName: file.name,
+                mimeType: file.type,
+                fileData: base64String,
+                newStudentName: newStudentName,
+                newStudentCareer: newStudentCareer
+              }
+            },
+            'Guardado correctamente',
+            'La carga se completó con éxito.',
+            'El sistema confirmó el registro y el archivo quedó asociado al alumno.'
+          );
+        },
+        (error) => {
+          finishBusy();
+          setActionState(false);
+          const message = normalizeError(error);
+          setInlineMessage('error', 'Error al leer el archivo', message);
+          showToast('error', 'Error al leer el archivo', message, 5200);
+          openDialog('error', 'Error al leer el archivo', message, 'Verifica que el PDF no esté dañado o bloqueado.');
+        }
+      );
+    }
+
+    function guardarAlumnoNuevo() {
+      const matricula = refs.matricula.value.trim();
+      const nombre = refs.newStudentName.value.trim();
+      const carrera = refs.newStudentCareer.value.trim();
+
+      clearFieldErrors();
+      const missing = [];
+      if (!matricula || !/^[a-zA-Z0-9]+$/.test(matricula)) {
+        setFieldError(refs.matricula, 'Ingresa una matrícula válida para guardar el alumno.');
+        missing.push(refs.matricula);
+      }
+      if (!nombre) {
+        setFieldError(refs.newStudentName, 'Escribe el nombre completo del alumno.');
+        missing.push(refs.newStudentName);
+      }
+      if (!carrera) {
+        setFieldError(refs.newStudentCareer, 'Selecciona la carrera.');
+        missing.push(refs.newStudentCareer);
+      }
+      if (missing.length) {
+        missing[0].focus();
+        return;
+      }
+
+      setActionState(true);
+      clearInlineMessage();
+      startBusy('Guardando alumno', 'Creando carpeta y registro', 'Registrando alumno...');
+      updateBusy(22, 'Validando datos', 'Preparando información del nuevo alumno.');
+
+      google.script.run
+        .withSuccessHandler((response) => {
+          finishBusy();
+          setActionState(false);
+          if (response && response.error) {
+            const message = response.mensaje || 'No se pudo guardar el alumno.';
+            setInlineMessage('error', 'No se pudo guardar', message);
+            showToast('error', 'No se pudo guardar', message, 5200);
+            openDialog('error', 'No se pudo guardar', message, 'Revisa la información ingresada e intenta nuevamente.');
+            return;
+          }
+
+          refs.folderUrl.value = response.folderUrl || '';
+          refs.newStudentForm.style.display = 'none';
+          setSelectedStudent(nombre, false);
+          setInlineMessage('success', 'Alumno guardado', 'Ahora puedes adjuntar el PDF y cargar los créditos.');
+          updateProcessRail();
+          refs.categoria.focus();
+        })
+        .withFailureHandler((error) => {
+          finishBusy();
+          setActionState(false);
+          const message = normalizeError(error);
+          setInlineMessage('error', 'Error al guardar alumno', message);
+          showToast('error', 'Error al guardar alumno', message, 5200);
+          openDialog('error', 'Error al guardar alumno', message, 'Revisa permisos, conexión y registro de Drive.');
+        })
+        .crearAlumnoNuevo({
+          matricula,
+          newStudentName: nombre,
+          newStudentCareer: carrera
+        });
+    }
+
+    function ocultarNuevoAlumno() {
+      showNewStudentForm(false);
+      clearInlineMessage();
+    }
+
+    function updateCreditState() {
+      const categoria = refs.categoria.value;
+      const limite = LIMITES_CATEGORIA[categoria];
+      const isSpecial = categoria === 'SI' || categoria === 'AP';
+      setCategoryTone(categoria);
+
+      if (isSpecial) {
+        refs.creditos.value = '';
+        refs.creditos.disabled = true;
+        refs.creditos.required = false;
+        refs.creditos.placeholder = 'No aplica para esta categoría';
+        refs.creditos.max = 0;
+        state.categoryAvailable = 0;
+        refs.creditWarning.textContent = '';
+        refs.creditHint.textContent = 'No cargues créditos para esta categoría.';
+        renderCategoryPreview(categoria, null, null);
+        setFieldState(refs.categoria, 'is-valid');
+        setFieldState(refs.creditos, '');
+        return;
+      }
+
+      if (categoria) {
+        refs.creditos.disabled = false;
+        refs.creditos.required = true;
+        refs.creditos.placeholder = '1.5';
+        refs.creditHint.textContent = 'Incrementos de 0.5.';
+
+        if (state.selectedStudent && state.selectedStudent.creditos && limite) {
+          const consumidos = state.selectedStudent.creditos[categoria] || 0;
+          const disponible = Math.max(0, limite - consumidos);
+          refs.creditos.max = disponible;
+          state.categoryAvailable = disponible;
+          renderCategoryPreview(categoria, disponible, consumidos);
+
+          if (disponible <= 0) {
+            refs.creditos.value = '';
+            refs.creditos.disabled = true;
+            refs.creditos.required = false;
+            refs.creditWarning.innerHTML = `<span class="text-warning">Sin créditos disponibles en esta categoría.</span>`;
+            setFieldState(refs.creditos, 'is-warning');
+          } else {
+            refs.creditWarning.textContent = '';
+            setFieldState(refs.creditos, '');
+          }
+        } else {
+          refs.creditos.max = limite || 20;
+          state.categoryAvailable = limite || 20;
+          renderCategoryPreview(categoria, null, null);
+          refs.creditWarning.textContent = '';
+          setFieldState(refs.creditos, '');
+        }
+
+        setFieldState(refs.categoria, 'is-valid');
+        return;
+      }
+
+      refs.creditos.disabled = false;
+      refs.creditos.required = true;
+      refs.creditos.placeholder = '1.5';
+      refs.creditos.max = 20;
+      state.categoryAvailable = null;
+      refs.creditWarning.textContent = '';
+      refs.creditHint.textContent = 'Incrementos de 0.5.';
+      renderCategoryPreview('', null, null);
+      setFieldState(refs.categoria, '');
+      setFieldState(refs.creditos, '');
+    }
+
+    function updateFileName() {
+      const file = refs.pdfFile.files && refs.pdfFile.files[0];
+      if (!file) {
+        refs.fileName.textContent = 'Ningún archivo seleccionado.';
+        setFieldState(refs.pdfFile, '');
+        return;
+      }
+
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      const tooLarge = file.size > MAX_FILE_SIZE;
+      refs.fileName.textContent = `${file.name} (${formatBytes(file.size)})`;
+
+      if (!isPdf) {
+        setFieldState(refs.pdfFile, 'is-invalid');
+        setInlineMessage('warning', 'Archivo no válido', 'Selecciona un certificado en formato PDF.');
+      } else if (tooLarge) {
+        setFieldState(refs.pdfFile, 'is-warning');
+        setInlineMessage('warning', 'PDF muy pesado', `El archivo pesa ${formatBytes(file.size)}. El máximo recomendado es ${formatBytes(MAX_FILE_SIZE)}.`);
       } else {
-        err.classList.add('d-none');
+        setFieldState(refs.pdfFile, 'is-valid');
+        refs.formHint.textContent = 'PDF listo. Revisa la matrícula, categoría y créditos antes de enviar.';
       }
-    });
-  }
+    }
 
-  // Inicializar autocomplete al cargar la página
-  document.addEventListener('DOMContentLoaded', function() {
-    initAutocomplete();
-    
-    // Validación para créditos
-    const creditInput = document.getElementById('creditos');
-    creditInput.addEventListener('input', function() {
-      const value = parseFloat(this.value);
-      const categoria = document.getElementById('categoria').value;
-      const limite = LIMITES_CATEGORIA[categoria] || 20;
-      
-      if (!isNaN(value)) {
-        // Verificar que sea múltiplo de 0.5
+    const ERROR_FIELDS = ['matricula', 'categoria', 'creditos', 'pdfFile', 'newStudentName', 'newStudentCareer'];
+
+    function fieldErrorNode(element) {
+      const id = `${element.id}-error`;
+      let node = document.getElementById(id);
+      if (!node) {
+        node = document.createElement('div');
+        node.id = id;
+        node.className = 'field-error';
+        node.hidden = true;
+        const anchor = element.closest('.dropzone') || element.closest('.suggestions-wrap') || element;
+        anchor.insertAdjacentElement('afterend', node);
+      }
+      return node;
+    }
+
+    function setFieldError(element, message) {
+      if (!element) return;
+      const node = fieldErrorNode(element);
+      if (element.dataset.baseDescribedby == null) element.dataset.baseDescribedby = element.getAttribute('aria-describedby') || '';
+      const base = element.dataset.baseDescribedby;
+      node.textContent = message || '';
+      node.hidden = !message;
+      if (message) {
+        element.setAttribute('aria-invalid', 'true');
+        element.setAttribute('aria-describedby', `${base} ${node.id}`.trim());
+      } else {
+        element.removeAttribute('aria-invalid');
+        if (base) element.setAttribute('aria-describedby', base);
+        else element.removeAttribute('aria-describedby');
+      }
+    }
+
+    function clearFieldErrors() {
+      ERROR_FIELDS.forEach((id) => setFieldError(document.getElementById(id), ''));
+    }
+
+    function validateCommonFields(requireFile) {
+      const matricula = refs.matricula.value.trim();
+      const categoria = refs.categoria.value;
+      const creditos = refs.creditos.value;
+      const file = refs.pdfFile.files && refs.pdfFile.files[0];
+      const needsCredits = !(categoria === 'SI' || categoria === 'AP');
+      const invalid = [];
+      const fail = (element, stateName, message) => {
+        setFieldState(element, stateName);
+        setFieldError(element, message);
+        invalid.push(element);
+      };
+
+      clearFieldErrors();
+      refs.matError.classList.add('d-none');
+
+      if (!matricula || !/^[a-zA-Z0-9]+$/.test(matricula)) {
+        fail(refs.matricula, 'is-invalid', 'Ingresa una matrícula válida: solo letras y números, sin espacios ni símbolos.');
+      }
+
+      const apActual = state.selectedStudent ? String(state.selectedStudent.ap || '') : '';
+      if (!categoria) {
+        fail(refs.categoria, 'is-invalid', 'Selecciona una categoría de crédito. Define el límite, el nombre del archivo y el registro en la planilla.');
+      } else if (categoria === 'AP' && /\(\s*2\s*\)/.test(apActual)) {
+        fail(refs.categoria, 'is-warning', 'Este alumno ya tiene 2 pasantías aprobadas. No se puede registrar una tercera.');
+      } else if (needsCredits) {
+        const maxCredits = Number(refs.creditos.max || LIMITES_CATEGORIA[categoria] || 20);
+        const numericCredits = Number(creditos);
+        if (state.categoryAvailable === 0) {
+          fail(refs.creditos, 'is-warning', 'Este alumno ya alcanzó el límite de esta categoría. Elige otra categoría o revisa la planilla.');
+        } else if (!creditos) {
+          fail(refs.creditos, 'is-invalid', 'Ingresa los créditos de esta carga, en incrementos de 0.5 (por ejemplo 1.5 o 2).');
+        } else if (Number.isNaN(numericCredits) || numericCredits < 0.5 || (numericCredits * 2) % 1 !== 0) {
+          fail(refs.creditos, 'is-invalid', 'Usa un valor numérico en incrementos de 0.5. Ejemplos válidos: 1, 1.5, 2, 2.5.');
+        } else if (numericCredits > maxCredits) {
+          fail(refs.creditos, 'is-warning', `Esta carga permite como máximo ${maxCredits} créditos para la categoría seleccionada.`);
+        } else {
+          setFieldState(refs.creditos, 'is-valid');
+        }
+      }
+
+      if (requireFile) {
+        if (!file) {
+          fail(refs.pdfFile, 'is-invalid', 'Adjunta el certificado en PDF. Se guarda como respaldo en Drive.');
+        } else if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+          fail(refs.pdfFile, 'is-invalid', 'El certificado debe estar en formato PDF. Selecciona un archivo .pdf.');
+        } else if (file.size > MAX_FILE_SIZE) {
+          fail(refs.pdfFile, 'is-warning', `El archivo pesa ${formatBytes(file.size)} y el máximo es ${formatBytes(MAX_FILE_SIZE)}. Comprime el PDF o quita páginas innecesarias.`);
+        } else {
+          setFieldState(refs.pdfFile, 'is-valid');
+        }
+      }
+
+      if (invalid.length) {
+        refs.formHint.textContent = invalid.length === 1
+          ? 'Corrige el campo marcado para continuar.'
+          : `Corrige los ${invalid.length} campos marcados para continuar.`;
+        invalid[0].focus();
+        return false;
+      }
+
+      return true;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initAutocomplete();
+      updateCreditState();
+      updateProcessRail();
+
+      refs.categoria.addEventListener('change', () => {
+        updateCreditState();
+        const selected = refs.categoria.options[refs.categoria.selectedIndex];
+        if (refs.categoria.value) {
+          const meta = getCategoryMeta(refs.categoria.value);
+          refs.formHint.textContent = `${selected ? selected.textContent : refs.categoria.value}: ${meta ? meta.help : 'Categoria seleccionada.'}`;
+        } else {
+          refs.formHint.textContent = 'Antes de enviar, revisa que la matrícula y la categoría sean correctas.';
+        }
+        updateProcessRail();
+      });
+
+      refs.creditos.addEventListener('input', function () {
+        const value = parseFloat(this.value);
+        const categoria = refs.categoria.value;
+        const limite = state.categoryAvailable != null ? state.categoryAvailable : (LIMITES_CATEGORIA[categoria] || 20);
+
+        if (Number.isNaN(value)) {
+          this.setCustomValidity('');
+          setFieldState(refs.creditos, '');
+          return;
+        }
+
         if ((value * 2) % 1 !== 0) {
-          this.setCustomValidity('Los créditos deben ser múltiplos de 0.5 (ej: 1, 1.5, 2, 2.5...)');
+          this.setCustomValidity('Los créditos deben ir en incrementos de 0.5.');
+          setFieldState(refs.creditos, 'is-invalid');
         } else if (value < 0.5) {
-          this.setCustomValidity('Los créditos deben ser al menos 0.5');
-        } else if (value > limite) {
-          this.setCustomValidity(`Esta categoría permite máximo ${limite} créditos. Se asignarán solo ${limite} créditos.`);
+          this.setCustomValidity('Los créditos deben ser al menos 0.5.');
+          setFieldState(refs.creditos, 'is-invalid');
+        } else if (value > limite && categoria && categoria !== 'SI' && categoria !== 'AP') {
+          this.setCustomValidity(`Esta categoría permite como máximo ${limite} créditos.`);
+          setFieldState(refs.creditos, 'is-warning');
         } else {
           this.setCustomValidity('');
+          setFieldState(refs.creditos, value ? 'is-valid' : '');
         }
-      } else if (this.value !== '') {
-        this.setCustomValidity('Ingrese un número válido');
-      } else {
-        this.setCustomValidity('');
+      });
+
+      refs.pdfFile.addEventListener('change', () => {
+        updateFileName();
+        updateProcessRail();
+        if (window.pdfPreview) window.pdfPreview.show(refs.pdfFile.files && refs.pdfFile.files[0]);
+      });
+      refs.matricula.addEventListener('input', updateProcessRail);
+      refs.matricula.addEventListener('blur', () => window.setTimeout(updateProcessRail, 0));
+      refs.creditos.addEventListener('input', updateProcessRail);
+      refs.newStudentCareer.addEventListener('change', updateProcessRail);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && refs.dialogOverlay.style.display === 'flex') closeDialog();
+        trapDialogFocus(event);
+      });
+      ERROR_FIELDS.forEach((id) => {
+        const element = document.getElementById(id);
+        if (!element) return;
+        const clear = () => {
+          if (element.getAttribute('aria-invalid') !== 'true') return;
+          setFieldError(element, '');
+          if (id === 'matricula' || id === 'newStudentName' || id === 'newStudentCareer') setFieldState(element, '');
+        };
+        element.addEventListener('input', clear);
+        element.addEventListener('change', clear);
+      });
+      const drop = document.querySelector('.dropzone');
+      if (drop) {
+        ['dragenter', 'dragover'].forEach((name) => refs.pdfFile.addEventListener(name, () => drop.classList.add('is-dragging')));
+        ['dragleave', 'drop'].forEach((name) => refs.pdfFile.addEventListener(name, () => drop.classList.remove('is-dragging')));
       }
+      refs.newStudentName.addEventListener('input', updateProcessRail);
     });
-  });
+  </script>
+  <script>
+    // ===== Vínculo con la Mesa de Entrada DEI =====
+    (function () {
+      const field = document.getElementById('mesaField');
+      const select = document.getElementById('mesaSolicitud');
+      const hint = document.getElementById('mesaHint');
+      let timer = null;
+      let seq = 0;
+      let ultimaConsulta = '';
 
-  // Límites de créditos por categoría
-  const LIMITES_CATEGORIA = {
-    'A': 12,  // Cursos Optativos
-    'B': 4,   // Conferencias/Congresos/Seminarios
-    'C': 10,  // Ayudantías de Cátedra
-    'D': 2,   // Extensión Universitaria
-    'E': 10,  // Pasantías Supervisadas (Obligatorio)
-    'F': 4,   // Otros
-    'SI': 0,  // No aplica
-    'AP': 0   // No aplica
-  };
+      function opcion(value, text) {
+        const o = document.createElement('option');
+        o.value = value;
+        o.textContent = text;
+        return o;
+      }
 
-  // Cambiar comportamiento del campo creditos según categoría
-  document.getElementById('categoria').addEventListener('change', function() {
-    const val = this.value;
-    const creditInput = document.getElementById('creditos');
-    const warningDiv = document.getElementById('creditWarning') || createCreditWarning();
-    
-    if (val === 'SI' || val === 'AP') {
-      creditInput.value = '';
-      creditInput.disabled = true;
-      creditInput.placeholder = 'No aplica para esta categoría';
-      creditInput.required = false;
-      warningDiv.style.display = 'none';
-    } else {
-      creditInput.disabled = false;
-      creditInput.placeholder = '1.5';
-      creditInput.required = true;
-      
-      // Actualizar límite máximo del input
-      const limite = LIMITES_CATEGORIA[val] || 20;
-      creditInput.max = limite;
-      
-      // Mostrar información del límite
-      const categoryText = this.options[this.selectedIndex].text;
-      warningDiv.innerHTML = `<small class="text-info">ℹ️ Límite para ${categoryText}: ${limite} créditos</small>`;
-      warningDiv.style.display = 'block';
-    }
-  });
+      function ocultar() {
+        seq++;
+        ultimaConsulta = '';
+        field.style.display = 'none';
+        select.innerHTML = '';
+        hint.textContent = '';
+      }
 
-  function createCreditWarning() {
-    const warningDiv = document.createElement('div');
-    warningDiv.id = 'creditWarning';
-    warningDiv.style.marginTop = '4px';
-    const creditInput = document.getElementById('creditos');
-    creditInput.parentNode.appendChild(warningDiv);
-    return warningDiv;
-  }
+      const HINT_LISTO = 'Al guardar, esta solicitud pasa a Listo con el dictamen "Aprobado N créditos".';
 
-  // Manejadores de respuesta
-  function manejarExito(res) {
-    const mensaje = document.getElementById('mensaje');
-    mensaje.style.color = 'var(--success-color)';
-    mensaje.style.backgroundColor = 'rgba(40, 167, 69, 0.1)';
-    mensaje.style.border = '1px solid rgba(40, 167, 69, 0.2)';
-    mensaje.innerText = '✓ ' + res;
-    // Opcional: Limpiar el formulario
-    document.getElementById('matricula').value = '';
-    document.getElementById('categoria').value = '';
-    // Restaurar el campo de créditos
-    const creditInput = document.getElementById('creditos');
-    creditInput.value = '';
-    creditInput.disabled = false;
-    creditInput.required = true;
-    creditInput.placeholder = '1.5';
-    document.getElementById('pdfFile').value = '';
-    document.getElementById('selectedName').innerText = '';
-    document.getElementById('selectedName').classList.remove('selected-large');
-    document.querySelector('button').disabled = false;
-  }
+      function hintPara(clave) {
+        if (!clave) return 'No se modificará la Mesa de Entrada.';
+        const s = (window.__mesaLista || []).find(x => x.clave === clave);
+        if (s && !s.mismaCategoria) {
+          return 'Ojo: esta solicitud se envió en otra categoría (' + s.codigoMesa + ' - ' + CATEGORY_META[s.categoriaMesa].name + '). Igual se marcará Listo; el crédito se carga en la categoría elegida arriba.';
+        }
+        return HINT_LISTO;
+      }
 
-  function manejarFallo(error) {
-    const mensaje = document.getElementById('mensaje');
-    mensaje.style.color = 'var(--danger-color)';
-    mensaje.style.backgroundColor = 'rgba(220, 53, 69, 0.1)';
-    mensaje.style.border = '1px solid rgba(220, 53, 69, 0.2)';
-    mensaje.innerText = '⚠ ERROR: ' + error.message;
-    document.querySelector('button').disabled = false;
-  }
-</script>
+      function mostrarResultados(lista) {
+        window.__mesaLista = lista;
+        select.innerHTML = '';
+        select.disabled = false;
+        if (!lista.length) {
+          select.appendChild(opcion('', 'Sin solicitudes abiertas para este alumno'));
+          hint.textContent = 'Se guardará solo el crédito; la Mesa de Entrada no se modifica.';
+          return;
+        }
+        select.appendChild(opcion('', 'No vincular con la Mesa de Entrada'));
+        const misma = lista.filter(s => s.mismaCategoria);
+        const otras = lista.filter(s => !s.mismaCategoria);
+        function texto(s, conCategoria) {
+          const partes = [s.id, s.fecha, s.estado];
+          if (s.dictamen) partes.push(s.dictamen);
+          if (s.detalles) partes.push(s.detalles);
+          return (conCategoria ? '[' + s.codigoMesa + '] ' : '') + partes.join(' · ');
+        }
+        function grupo(label, items, conCategoria) {
+          if (!items.length) return;
+          const g = document.createElement('optgroup');
+          g.label = label;
+          items.forEach(s => g.appendChild(opcion(s.clave, texto(s, conCategoria))));
+          select.appendChild(g);
+        }
+        grupo('En esta categoría', misma, false);
+        grupo('En otras categorías', otras, true);
+        if (misma.length === 1) {
+          select.value = misma[0].clave;
+          hint.textContent = HINT_LISTO;
+        } else if (misma.length > 1) {
+          hint.textContent = 'Hay ' + misma.length + ' solicitudes abiertas en esta categoría. Elige la que corresponde a este certificado.';
+        } else {
+          hint.textContent = 'No hay solicitudes en esta categoría, pero sí ' + otras.length + ' en otras. Si el alumno la envió en la categoría equivocada, elígela.';
+        }
+      }
+
+      function buscar() {
+        const matricula = refs.matricula.value.trim();
+        const categoria = refs.categoria.value;
+        if (!matricula || !categoria) { ocultar(); return; }
+        const clave = matricula.toUpperCase() + '|' + categoria;
+        if (clave === ultimaConsulta) return;
+        ultimaConsulta = clave;
+        const mio = ++seq;
+        field.style.display = '';
+        select.disabled = true;
+        select.innerHTML = '';
+        select.appendChild(opcion('', 'Buscando en la Mesa de Entrada…'));
+        hint.textContent = '';
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (mio !== seq) return;
+            if (!res || !res.ok) {
+              select.innerHTML = '';
+              select.disabled = false;
+              select.appendChild(opcion('', 'No se pudo consultar la Mesa de Entrada'));
+              hint.textContent = (res && res.mensaje) || 'Puedes guardar el crédito igual.';
+              ultimaConsulta = '';
+              return;
+            }
+            mostrarResultados(res.solicitudes || []);
+          })
+          .withFailureHandler(function (err) {
+            if (mio !== seq) return;
+            select.innerHTML = '';
+            select.disabled = false;
+            select.appendChild(opcion('', 'No se pudo consultar la Mesa de Entrada'));
+            hint.textContent = normalizeError(err);
+            ultimaConsulta = '';
+          })
+          .buscarSolicitudesMesa(matricula, categoria);
+      }
+
+      function programar() {
+        clearTimeout(timer);
+        timer = setTimeout(buscar, 350);
+      }
+
+      select.addEventListener('change', function () {
+        hint.textContent = hintPara(select.value);
+      });
+      refs.categoria.addEventListener('change', programar);
+      refs.matricula.addEventListener('change', programar);
+      refs.matricula.addEventListener('blur', programar);
+
+      const setSelectedStudentOriginal = setSelectedStudent;
+      setSelectedStudent = function () {
+        setSelectedStudentOriginal.apply(this, arguments);
+        programar();
+      };
+      const resetFormOriginal = resetForm;
+      resetForm = function () {
+        resetFormOriginal.apply(this, arguments);
+        ocultar();
+      };
+    })();
+
+    // ===== Vista previa del PDF (miniatura + visor) =====
+    window.pdfPreview = (function () {
+      const wrap = document.getElementById('pdfThumbWrap');
+      const canvas = document.getElementById('pdfThumbCanvas');
+      const meta = document.getElementById('pdfThumbMeta');
+      const btn = document.getElementById('pdfThumbBtn');
+      const overlay = document.getElementById('pdfViewerOverlay');
+      const pages = document.getElementById('pdfViewerPages');
+      const title = document.getElementById('pdfViewerTitle');
+      const closeBtn = document.getElementById('pdfViewerClose');
+      const MAX_PAGES_VIEWER = 10;
+      let doc = null;
+      let token = 0;
+
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      function clear() {
+        token++;
+        if (doc) { try { doc.destroy(); } catch (e) {} }
+        doc = null;
+        wrap.classList.add('is-hidden');
+        meta.textContent = '';
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        closeViewer();
+      }
+
+      async function renderPage(pageNo, targetCanvas, cssWidth) {
+        const page = await doc.getPage(pageNo);
+        const base = page.getViewport({ scale: 1 });
+        const ratio = window.devicePixelRatio || 1;
+        const scale = (cssWidth / base.width) * ratio;
+        const vp = page.getViewport({ scale });
+        targetCanvas.width = Math.floor(vp.width);
+        targetCanvas.height = Math.floor(vp.height);
+        targetCanvas.style.width = cssWidth + 'px';
+        targetCanvas.style.height = Math.floor(vp.height / ratio) + 'px';
+        await page.render({ canvasContext: targetCanvas.getContext('2d'), viewport: vp }).promise;
+      }
+
+      async function show(file) {
+        clear();
+        if (!file || !(file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) return;
+        if (!window.pdfjsLib) {
+          wrap.classList.remove('is-hidden');
+          meta.textContent = 'No se pudo cargar el visor de PDF.';
+          return;
+        }
+        const myToken = ++token;
+        try {
+          const data = new Uint8Array(await file.arrayBuffer());
+          const loaded = await pdfjsLib.getDocument({ data }).promise;
+          if (myToken !== token) { loaded.destroy(); return; }
+          doc = loaded;
+          wrap.classList.remove('is-hidden');
+          await renderPage(1, canvas, 240);
+          if (myToken !== token) return;
+          meta.textContent = doc.numPages + (doc.numPages === 1 ? ' página' : ' páginas') + ' · clic para ampliar';
+          title.textContent = file.name;
+        } catch (err) {
+          if (myToken !== token) return;
+          wrap.classList.remove('is-hidden');
+          meta.textContent = 'No se pudo generar la vista previa (¿PDF dañado o protegido?).';
+          console.warn('Vista previa PDF:', err);
+        }
+      }
+
+      async function openViewer() {
+        if (!doc) return;
+        pages.innerHTML = '';
+        overlay.style.display = 'flex';
+        overlay.setAttribute('aria-hidden', 'false');
+        closeBtn.focus();
+        const width = Math.min(760, pages.clientWidth - 24);
+        const total = Math.min(doc.numPages, MAX_PAGES_VIEWER);
+        for (let i = 1; i <= total; i++) {
+          if (overlay.style.display !== 'flex') return;
+          const c = document.createElement('canvas');
+          c.className = 'pdf-viewer-page';
+          pages.appendChild(c);
+          try { await renderPage(i, c, width); } catch (e) { console.warn(e); }
+        }
+        if (doc.numPages > MAX_PAGES_VIEWER) {
+          const p = document.createElement('p');
+          p.className = 'pdf-thumb-meta';
+          p.textContent = 'Se muestran las primeras ' + MAX_PAGES_VIEWER + ' de ' + doc.numPages + ' páginas.';
+          pages.appendChild(p);
+        }
+      }
+
+      function closeViewer() {
+        if (overlay.style.display !== 'flex') return;
+        overlay.style.display = 'none';
+        overlay.setAttribute('aria-hidden', 'true');
+        pages.innerHTML = '';
+        btn.focus();
+      }
+
+      btn.addEventListener('click', openViewer);
+      closeBtn.addEventListener('click', closeViewer);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) closeViewer(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeViewer(); });
+
+      return { show, clear };
+    })();
+  </script>
 </body>
 </html>
