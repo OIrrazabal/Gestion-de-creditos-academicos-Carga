@@ -15,13 +15,13 @@ La aplicación surge como respuesta a la necesidad de contar con una herramienta
 - 🔍 **Autocompletado inteligente**: Búsqueda de estudiantes por matrícula con sugerencias en tiempo real
 - 📄 **Gestión de documentos**: Subida automática de PDFs con nomenclatura estandarizada
 - 🎯 **Control de límites**: Validación automática según categoría de créditos
-- 📊 **Interfaz profesional**: Diseño moderno, responsivo y optimizado para dispositivos móviles
+- 📊 **Interfaz accesible**: Diseño responsivo, dark mode automático y optimizado para móvil (WCAG AA)
 - 📁 **Organización automática**: Creación de carpetas estudiantiles en Google Drive
 - 🔄 **Progreso visual**: Indicador de carga con barra de progreso animada
 - 🛡️ **Categorías especiales**: Manejo de aprobaciones SI (Suficiencia Inglés) y AP (Pasantía)
 - 📝 **Auditoría completa**: Registro detallado de todas las operaciones y excesos
 - ⚠️ **Validación en tiempo real**: Prevención de errores antes del procesamiento
-- 🎨 **Experiencia optimizada**: Interfaz que se adapta según la selección del usuario
+- 🌙 **Dark mode**: Se adapta automáticamente a la preferencia del sistema operativo
 
 ## � Funcionalidades
 
@@ -43,11 +43,11 @@ La aplicación surge como respuesta a la necesidad de contar con una herramienta
 
 ```
 GestionCreditoDEI/
-├── Código.js           # Lógica principal del servidor (Apps Script)
+├── Codigo.js           # Lógica principal del servidor (Apps Script)
 ├── index.html          # Interfaz web del usuario
-├── styles.html         # Estilos CSS profesionales
+├── styles.html         # Estilos CSS (sistema OKLCH, dark mode)
 ├── appsscript.json     # Configuración del proyecto Google Apps Script
-├── .clasp.json         # Configuración de sincronización (local)
+├── .clasp.json         # Configuración de sincronización clasp (local, no versionado)
 ├── .gitignore          # Archivos excluidos del repositorio
 └── README.md           # Documentación del proyecto
 ```
@@ -59,9 +59,10 @@ GestionCreditoDEI/
 - **Base de datos**: Google Sheets con estructura optimizada
 - **Almacenamiento**: Google Drive con organización automática
 - **Arquitectura**: Cliente-servidor con validación dual
-- **Diseño responsivo**: CSS Grid y Flexbox con variables personalizadas
-- **Fuentes**: Segoe UI con fallbacks optimizados
-- **Iconos**: Emojis Unicode para máxima compatibilidad
+- **Diseño**: CSS Grid y Flexbox, sistema de colores OKLCH, dark mode nativo
+- **Accesibilidad**: WCAG AA — touch targets 44px, `<dialog>` nativo, focus rings, `prefers-reduced-motion`
+- **Fuentes**: Public Sans (Google Fonts, `font-display: swap`)
+- **Sincronización**: clasp para deploy directo a Apps Script desde el repo
 
 ## 📊 Límites por Categoría
 
@@ -145,18 +146,18 @@ La hoja debe tener la siguiente estructura (empezando en fila 5):
 
 ### Cambiar Límites de Categorías:
 Editar las constantes `LIMITES_CATEGORIA` en:
-- `Código.js` (línea ~10)
+- `Codigo.js` (línea ~10)
 - `index.html` (líneas ~100-110)
 
 ### Modificar Diseño:
-- Colores y tema: `styles.html` → variables CSS en `:root`
+- Colores y tema: `styles.html` → variables OKLCH en `:root` (light) y `@media (prefers-color-scheme: dark)` (dark)
 - Layout: `index.html` → estructura HTML
 - Comportamiento: `index.html` → sección `<script>`
 
 ### Agregar Nuevas Categorías:
 1. Actualizar constantes `LIMITES_CATEGORIA`
 2. Agregar opción en el `<select>` de `index.html`
-3. Actualizar `categoriaCodeMap` en `Código.js`
+3. Actualizar `categoriaCodeMap` en `Codigo.js`
 
 ## 🐛 Solución de Problemas
 
@@ -203,6 +204,6 @@ Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más det
 
 ---
 
-**Última actualización**: Octubre 2025  
-**Desarrollado con ❤️ por**: Omar Irrazabal (OI)  
+**Última actualización**: Diciembre 2026
+**Desarrollado por**: Omar Irrazabal (OI)
 **Universidad Católica "Nuestra Señora de la Asunción"** - Departamento de Electrónica e Informática
