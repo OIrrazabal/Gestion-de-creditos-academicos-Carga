@@ -514,6 +514,15 @@
       }, duration);
     }
 
+    // Wrapper que usa showModal() con fallback a show() para iframes sin allow-modals
+    function dialogShowModal(el) {
+      try {
+        el.showModal();
+      } catch (e) {
+        el.show();
+      }
+    }
+
     function openDialog(type, title, message, detail) {
       if (!refs.dialogOverlay.open) state.lastFocus = document.activeElement;
       showDialogNewLoad(false);
@@ -534,7 +543,7 @@
         refs.dialogDetail.style.display = 'none';
         refs.dialogDetail.textContent = '';
       }
-      if (!refs.dialogOverlay.open) refs.dialogOverlay.showModal();
+      if (!refs.dialogOverlay.open) dialogShowModal(refs.dialogOverlay);
       const closeBtn = document.getElementById('dialogClose');
       if (closeBtn) closeBtn.focus();
     }
@@ -567,7 +576,7 @@ function startBusy(title, subtitle, step) {
       refs.busyStep.textContent = step || 'Iniciando...';
       refs.busyProgress.style.width = '8%';
       refs.busyPercent.textContent = '8%';
-      if (!refs.busyOverlay.open) refs.busyOverlay.showModal();
+      if (!refs.busyOverlay.open) dialogShowModal(refs.busyOverlay);
       state.phaseIndex = 0;
 
       state.busyTimer = window.setInterval(() => {
@@ -1324,6 +1333,7 @@ function startBusy(title, subtitle, step) {
       refs.matricula.addEventListener('blur', () => window.setTimeout(updateProcessRail, 0));
       refs.creditos.addEventListener('input', updateProcessRail);
       refs.newStudentCareer.addEventListener('change', updateProcessRail);
+      refs.busyOverlay.addEventListener('cancel', (event) => event.preventDefault());
       refs.dialogOverlay.addEventListener('cancel', (event) => { event.preventDefault(); closeDialog(); });
       ERROR_FIELDS.forEach((id) => {
         const element = document.getElementById(id);
@@ -1550,7 +1560,7 @@ function startBusy(title, subtitle, step) {
       async function openViewer() {
         if (!doc) return;
         pages.innerHTML = '';
-        if (!overlay.open) overlay.showModal();
+        if (!overlay.open) dialogShowModal(overlay);
         closeBtn.focus();
         const width = Math.min(760, pages.clientWidth - 24);
         const total = Math.min(doc.numPages, MAX_PAGES_VIEWER);
